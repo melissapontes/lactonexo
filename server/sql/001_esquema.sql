@@ -49,6 +49,11 @@ create table if not exists atribuicao (
   usuario_id uuid not null
 );
 create index if not exists atribuicao_usuario on atribuicao (usuario_id, propriedade_id);
+-- Grupo de trabalho da propriedade: quem cria é o "dono" e dá acesso a outros usuários ("membro").
+alter table atribuicao add column if not exists papel text not null default 'membro';
+do $$ begin
+  alter table atribuicao add constraint atribuicao_papel check (papel in ('dono', 'membro'));
+exception when duplicate_object then null; end $$;
 
 create table if not exists animal (
   id uuid primary key, organizacao_id uuid not null references organizacao(id),

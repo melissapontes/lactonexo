@@ -9,8 +9,9 @@ O app fala com o Supabase direto do navegador, sem servidor próprio. Tudo fica 
 | --- | --- |
 | Tabelas | As mesmas de `server/sql/001_esquema.sql`, no schema `public`. |
 | Regra de sync e conflito | As mesmas funções de `server/sql/002_sync.sql` (`sync_push`/`sync_pull`), sem mudança. |
-| Login | Supabase Auth (e-mail e senha). Cada usuário do Auth ganha um cadastro em `usuario` automaticamente. O **primeiro** vira administrador; os seguintes entram como veterinários. |
+| Login | Supabase Auth (e-mail e senha). Cada usuário do Auth ganha um cadastro em `usuario` automaticamente. O **primeiro** vira administrador (só altera catálogo e regras da organização); os seguintes entram como veterinários. |
 | Acesso aos dados | **RLS ligado em todas as tabelas, sem políticas**: a chave pública não lê nem grava tabela nenhuma. O app só chama três funções, que pegam o usuário de `auth.uid()`: `app_perfil`, `app_sync_push`, `app_sync_pull`. As funções internas não podem ser chamadas pela API. |
+| Quem vê o quê | Cada propriedade tem um **grupo de trabalho** (tabela `atribuicao`, coluna `papel`). Quem cria a propriedade é o **dono**; ele dá acesso a outros usuários pelo e-mail (em *Editar* → *Quem tem acesso*). Quem está no grupo vê, cadastra, edita e exclui animais, visitas e resultados da propriedade. Só o dono dá ou tira acesso e só ele exclui a propriedade. **Ninguém fora do grupo vê a propriedade, nem o administrador.** Cada usuário só vê o próprio cadastro e o das pessoas com quem divide alguma propriedade. |
 | Fotos | Bucket privado `fotos` no Storage. O arquivo tem o nome do id da foto e só quem tem acesso à propriedade grava ou lê. |
 | Notificações push | Ainda não. Os avisos continuam na tela Avisos. (Precisa de uma função agendada no Supabase para enviar.) |
 
@@ -35,6 +36,8 @@ Na primeira vez que alguém entra num aparelho que já tinha dados (modo só no 
 pendentes são enviadas para o Supabase com esse usuário. Nada é perdido.
 
 ## Mudou o SQL?
+
+Propriedades que já existiam antes dos grupos de trabalho ganham como dono quem as enviou ao servidor.
 
 Edite `server/sql/*.sql` ou `supabase/camada-supabase.sql` e rode `npm run supabase:sql` para gerar de novo
 `supabase/instalar.sql`. Depois cole o arquivo novo no SQL Editor.

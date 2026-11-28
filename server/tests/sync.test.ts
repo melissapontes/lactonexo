@@ -182,6 +182,29 @@ d('sync no servidor', () => {
     expect(r.rejeitadas).toHaveLength(1);
   });
 
+  it('grupo de trabalho: quem cria é dono; só o dono dá acesso e exclui; admin não vê propriedade dos outros', async () => {
+    const minha = randomUUID();
+    expect((await push(vetC, [op('propriedade', minha, { nome: 'Sítio do Caio' }, hlc(900, 'caio'))])).rejeitadas).toEqual([]);
+    const dono = await db.query('select usuario_id, papel from atribuicao where propriedade_id = $1 and excluido_em is null', [minha]);
+    expect(dono.rows).toEqual([{ usuario_id: vetC, papel: 'dono' }]);
+    // Nem o admin nem outro vet enxergam.
+    for (const u of [admin, vetA]) {
+      const p = await pull(u);
+      expect(p.mudancas.some((m: { registro: { id: string } }) => m.registro.id === minha)).toBe(false);
+    }
+    // Membro (vetA, na propriedade do admin) não dá acesso a ninguém nem exclui a propriedade.
+    const r1 = await push(vetA, [op('atribuicao', randomUUID(), { usuario_id: vetC, propriedade_id: prop }, hlc(901))]);
+    expect(r1.rejeitadas[0].motivo).toBe('Só o dono da propriedade altera quem tem acesso');
+    const r2 = await push(vetA, [op('propriedade', prop, { excluido_em: new Date().toISOString() }, hlc(902), await versao('propriedade', prop))]);
+    expect(r2.rejeitadas[0].motivo).toBe('Só o dono pode excluir a propriedade');
+    // O dono dá acesso: o novo membro passa a ver e a cadastrar.
+    expect((await push(vetC, [op('atribuicao', randomUUID(), { usuario_id: vetA, propriedade_id: minha, papel: 'dono' }, hlc(903, 'caio'))])).rejeitadas).toEqual([]);
+    const papel = await db.query('select papel from atribuicao where propriedade_id = $1 and usuario_id = $2', [minha, vetA]);
+    expect(papel.rows).toEqual([{ papel: 'membro' }]);
+    const r3 = await push(vetA, [op('animal', randomUUID(), { propriedade_id: minha, identificacao: 'Mimosa', ativo: true }, hlc(904))]);
+    expect(r3.rejeitadas).toEqual([]);
+  });
+
   it('"Baixar para visita" traz a propriedade inteira, mesmo com cursor antigo', async () => {
     await exameNovo();
     const p = await pull(vetA, 0, prop);

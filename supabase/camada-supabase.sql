@@ -4,10 +4,13 @@
 -- Segurança:
 --   * Todas as tabelas do schema public ficam com RLS ligado e SEM políticas: a chave pública (anon) e os
 --     usuários logados não leem nem gravam tabela nenhuma diretamente pela API REST.
---   * O app só fala com o banco por 3 funções (security definer), que pegam o usuário de auth.uid():
+--   * Cada propriedade tem um grupo (tabela atribuicao): o dono (quem criou) e os membros a quem ele deu acesso.
+--     Só quem está no grupo vê e altera a propriedade e tudo dentro dela. Nem o admin vê as dos outros.
+--   * O app só fala com o banco por funções (security definer), que pegam o usuário de auth.uid():
 --       app_perfil()                      → dados do usuário logado
 --       app_sync_push(p_ops)              → envia operações (mesma regra de conflito do servidor próprio)
 --       app_sync_pull(p_cursor, …)        → baixa só o que o usuário pode ver
+--       app_equipe / app_adicionar_membro / app_remover_membro → grupo de trabalho da propriedade
 --   * As funções internas (sync_push/sync_pull com p_usuario) não podem ser chamadas pela API.
 --   * Fotos: bucket privado "fotos"; cada arquivo só pode ser gravado/lido por quem tem acesso à propriedade.
 -- ============================================================================
@@ -109,6 +112,47 @@ begin
   return sync_pull(auth.uid(), coalesce(p_cursor, 0), least(greatest(coalesce(p_limite, 500), 1), 1000), p_propriedade);
 end $$;
 
+-- ---------- Grupo de trabalho da propriedade (precisa de internet) ----------
+
+-- Quem tem acesso à propriedade. Só para quem faz parte do grupo.
+create or replace function app_equipe(p_propriedade uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not sync_tem_acesso(auth.uid(), false, p_propriedade) then raise exception 'Sem permissão nesta propriedade'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('usuario_id', u.id, 'nome', u.nome, 'email', u.email, 'papel', a.papel)
+                     order by a.papel = 'membro', u.nome)
+    from atribuicao a join usuario u on u.id = a.usuario_id
+    where a.propriedade_id = p_propriedade and a.excluido_em is null and u.ativo and u.excluido_em is null), '[]'::jsonb);
+end $$;
+
+-- O dono dá acesso (ver, cadastrar, editar e excluir dados da propriedade) a outro usuário do app, pelo e-mail.
+create or replace function app_adicionar_membro(p_propriedade uuid, p_email text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_u usuario%rowtype; v_org uuid;
+begin
+  perform pg_advisory_xact_lock(7311);
+  if not sync_eh_dono(auth.uid(), p_propriedade) then raise exception 'Só o dono da propriedade dá acesso a outras pessoas.'; end if;
+  select * into v_u from usuario where lower(email) = lower(trim(p_email)) and ativo and excluido_em is null;
+  if not found then raise exception 'Não há usuário do LactoNexo com esse e-mail.'; end if;
+  if sync_tem_acesso(v_u.id, false, p_propriedade) then return app_equipe(p_propriedade); end if;
+  select organizacao_id into v_org from propriedade where id = p_propriedade;
+  insert into atribuicao (id, organizacao_id, usuario_id, propriedade_id, papel, atualizado_por, versao)
+  values (gen_random_uuid(), v_org, v_u.id, p_propriedade, 'membro', auth.uid()::text, nextval('sync_seq'));
+  return app_equipe(p_propriedade);
+end $$;
+
+-- O dono tira o acesso de um membro. O dono não pode ser removido.
+create or replace function app_remover_membro(p_propriedade uuid, p_usuario uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  perform pg_advisory_xact_lock(7311);
+  if not sync_eh_dono(auth.uid(), p_propriedade) then raise exception 'Só o dono da propriedade tira o acesso de outras pessoas.'; end if;
+  update atribuicao set excluido_em = now(), atualizado_em = now(), atualizado_por = auth.uid()::text, versao = nextval('sync_seq')
+  where propriedade_id = p_propriedade and usuario_id = p_usuario and papel = 'membro' and excluido_em is null;
+  return app_equipe(p_propriedade);
+end $$;
+
 -- Pode gravar/ler o arquivo da foto? (nome do arquivo no bucket = id da foto)
 create or replace function lx_pode_foto(p_nome text) returns boolean
 language plpgsql stable security definer set search_path = public as $$
@@ -137,7 +181,7 @@ begin
   for f in
     select p.oid::regprocedure as assinatura from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind = 'f'
-      and p.proname not in ('app_perfil', 'app_sync_push', 'app_sync_pull')
+      and p.proname not in ('app_perfil', 'app_sync_push', 'app_sync_pull', 'app_equipe', 'app_adicionar_membro', 'app_remover_membro')
   loop
     execute format('revoke execute on function %s from public, anon, authenticated', f.assinatura);
   end loop;
@@ -151,6 +195,12 @@ revoke execute on function app_sync_pull(bigint, integer, uuid) from public, ano
 grant execute on function app_perfil() to authenticated;
 grant execute on function app_sync_push(jsonb) to authenticated;
 grant execute on function app_sync_pull(bigint, integer, uuid) to authenticated;
+revoke execute on function app_equipe(uuid) from public, anon;
+revoke execute on function app_adicionar_membro(uuid, text) from public, anon;
+revoke execute on function app_remover_membro(uuid, uuid) from public, anon;
+grant execute on function app_equipe(uuid) to authenticated;
+grant execute on function app_adicionar_membro(uuid, text) to authenticated;
+grant execute on function app_remover_membro(uuid, uuid) to authenticated;
 
 -- ---------- Fotos no Storage ----------
 
