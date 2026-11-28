@@ -9,7 +9,8 @@ import { lerMeta } from '../db/db';
 import { criarVisita, garantirCatalogo, hojeISO, itensCatalogo } from '../modules/mastite/dados';
 import { salvar } from '../sync/mutacoes';
 import { UFS } from './Inicio';
-import { TEM_SERVIDOR } from '../sync/sessao';
+import { MODO_SERVIDOR, TEM_SERVIDOR } from '../sync/sessao';
+import { EquipePropriedade } from '../components/EquipePropriedade';
 import { baixarPropriedade } from '../sync/motor';
 import { formatarDataHora } from '../lib/datas';
 import { useOnline } from '../sync/useEstadoSync';
@@ -141,6 +142,8 @@ export function Propriedade() {
           </label>
         </section>
       )}
+
+      {editar && MODO_SERVIDOR === 'supabase' && <EquipePropriedade propriedadeId={id} />}
 
       <section className="secao" aria-labelledby="t-visitas">
         <h2 id="t-visitas" className="secao-titulo">

@@ -57,6 +57,12 @@ Token de acesso de 1 hora; token de renovação de 30 dias (configurável em `DI
 Sem internet o app continua funcionando com a sessão guardada. Se ela expirar, a fila fica guardada e é enviada
 depois do novo login. Os tokens ficam no IndexedDB, não no localStorage.
 
+## Quem vê o quê
+
+Cada propriedade tem um grupo (tabela `atribuicao`): quem a cria é o dono (`papel = 'dono'`) e dá acesso a outros
+usuários (`'membro'`). Só quem está no grupo vê e altera a propriedade e tudo o que pertence a ela; só o dono dá ou
+tira acesso e exclui a propriedade. O perfil admin não vê as propriedades dos outros: ele só altera catálogo e regras.
+
 ## Supabase
 
 Feito: veja [supabase.md](supabase.md). O app usa `transporteSupabase` (`src/sync/supabase.ts`), que chama

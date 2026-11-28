@@ -64,11 +64,20 @@ create or replace function sync_hlc_servidor() returns text language sql stable 
   select lpad((floor(extract(epoch from clock_timestamp()) * 1000))::bigint::text, 15, '0') || '-00000-servidor'
 $$;
 
+-- Acesso a uma propriedade = fazer parte do grupo dela (dono ou membro). O perfil admin NÃO vê as propriedades
+-- dos outros: ele só administra o que é da organização (catálogo e regras). p_admin fica por compatibilidade.
 create or replace function sync_tem_acesso(p_usuario uuid, p_admin boolean, p_propriedade uuid) returns boolean
 language sql stable as $$
-  select p_admin or exists (
+  select exists (
     select 1 from atribuicao a
     where a.usuario_id = p_usuario and a.propriedade_id = p_propriedade and a.excluido_em is null)
+$$;
+
+create or replace function sync_eh_dono(p_usuario uuid, p_propriedade uuid) returns boolean
+language sql stable as $$
+  select exists (
+    select 1 from atribuicao a
+    where a.usuario_id = p_usuario and a.propriedade_id = p_propriedade and a.papel = 'dono' and a.excluido_em is null)
 $$;
 
 /**
@@ -128,7 +137,15 @@ begin
       v_campos := (op->'campos') - 'id' - 'versao' - 'organizacao_id' - 'senha_hash' - 'atualizado_por';
       if v_tab not in ('animal', 'visita', 'atribuicao') then v_campos := v_campos - 'propriedade_id'; end if;
       if v_tab = 'usuario' and not v_admin then raise exception 'Sem permissão para alterar usuários'; end if;
-      if v_tab in ('atribuicao', 'regra') and not v_admin then raise exception 'Sem permissão para alterar %', v_tab; end if;
+      if v_tab = 'regra' and not v_admin then raise exception 'Sem permissão para alterar %', v_tab; end if;
+      if v_tab = 'atribuicao' then
+        -- Só o dono da propriedade mexe no grupo, e só em membros: o papel nunca vem do aparelho.
+        v_campos := v_campos - 'papel';
+        if exists (select 1 from atribuicao where id = v_id and papel = 'dono') then
+          raise exception 'O dono da propriedade não pode ser alterado';
+        end if;
+        if exists (select 1 from atribuicao where id = v_id) then v_campos := v_campos - 'usuario_id' - 'propriedade_id'; end if;
+      end if;
 
       execute format('select to_jsonb(t) from %I t where id = $1', v_tab) into v_atual using v_id;
       v_novo := coalesce(v_atual, jsonb_build_object('id', v_id, 'criado_em', coalesce(v_campos->>'criado_em', now()::text)));
@@ -195,7 +212,15 @@ begin
         if v_tab = 'propriedade' and v_atual is not null and not sync_tem_acesso(p_usuario, v_admin, v_prop) then
           raise exception 'Sem permissão nesta propriedade';
         end if;
+        if v_tab = 'atribuicao' and not sync_eh_dono(p_usuario, v_prop) then
+          raise exception 'Só o dono da propriedade altera quem tem acesso';
+        end if;
+        if v_tab = 'propriedade' and v_atual is not null and 'excluido_em' = any(v_aplicados)
+           and v_novo->>'excluido_em' is not null and not sync_eh_dono(p_usuario, v_prop) then
+          raise exception 'Só o dono pode excluir a propriedade';
+        end if;
 
+        if v_tab = 'atribuicao' and v_atual is null then v_novo := v_novo || '{"papel": "membro"}'; end if;
         v_seq := nextval('sync_seq');
         v_novo := v_novo || jsonb_build_object(
           'versao', v_seq, 'organizacao_id', u.organizacao_id, 'propriedade_id', v_prop,
@@ -216,10 +241,10 @@ begin
         on conflict (tabela, registro_id, campo) do update
           set hlc = excluded.hlc, usuario_id = excluded.usuario_id, versao = excluded.versao;
 
-        -- Vet que cria uma propriedade passa a ter acesso a ela.
-        if v_tab = 'propriedade' and v_atual is null and not v_admin then
-          insert into atribuicao (id, organizacao_id, usuario_id, propriedade_id, atualizado_por, versao)
-          values (gen_random_uuid(), u.organizacao_id, p_usuario, v_id, p_usuario::text, nextval('sync_seq'));
+        -- Quem cria uma propriedade é o dono dela (admin também).
+        if v_tab = 'propriedade' and v_atual is null then
+          insert into atribuicao (id, organizacao_id, usuario_id, propriedade_id, papel, atualizado_por, versao)
+          values (gen_random_uuid(), u.organizacao_id, p_usuario, v_id, 'dono', p_usuario::text, nextval('sync_seq'));
         end if;
       end if;
 
@@ -265,9 +290,12 @@ begin
     t,
     t,
     case
+      -- Usuários: só o próprio e quem divide alguma propriedade com ele.
+      when t = 'usuario' then case when p_propriedade is null then
+        '(t.id = $3 or t.id in (select a2.usuario_id from atribuicao a1 join atribuicao a2 on a2.propriedade_id = a1.propriedade_id '
+        'where a1.usuario_id = $3 and a1.excluido_em is null and a2.excluido_em is null))' else 'false' end
       when t = any(sync_tabelas_org()) then case when p_propriedade is null then 'true' else 'false' end
       when p_propriedade is not null then 't.propriedade_id = $4'
-      when u.perfil = 'admin' then 'true'
       else 't.propriedade_id in (select a.propriedade_id from atribuicao a where a.usuario_id = $3 and a.excluido_em is null)'
     end), ' union all ')
   into v_sql
@@ -283,4 +311,25 @@ begin
     'mudancas', v_res,
     'cursor', coalesce(v_max, coalesce(p_cursor, 0))::text,
     'tem_mais', v_n >= p_limite);
+end $$;
+
+-- Propriedades criadas antes dos grupos de trabalho ganham dono: quem enviou a criação (ou a última edição).
+do $$
+declare r record; v_dono uuid;
+begin
+  for r in select p.id, p.organizacao_id, p.atualizado_por from propriedade p
+           where not exists (select 1 from atribuicao a where a.propriedade_id = p.id and a.papel = 'dono') loop
+    select o.usuario_id into v_dono from sync_operacao o
+    where o.tabela = 'propriedade' and o.registro_id = r.id order by o.recebida_em limit 1;
+    if v_dono is null and r.atualizado_por ~ '^[0-9a-f-]{36}$' then
+      select id into v_dono from usuario where id = r.atualizado_por::uuid;
+    end if;
+    continue when v_dono is null;
+    update atribuicao set papel = 'dono', versao = nextval('sync_seq'), atualizado_em = now()
+    where propriedade_id = r.id and usuario_id = v_dono and excluido_em is null;
+    if not found then
+      insert into atribuicao (id, organizacao_id, usuario_id, propriedade_id, papel, atualizado_por, versao)
+      values (gen_random_uuid(), r.organizacao_id, v_dono, r.id, 'dono', 'sistema', nextval('sync_seq'));
+    end if;
+  end loop;
 end $$;

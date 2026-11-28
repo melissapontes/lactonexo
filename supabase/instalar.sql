@@ -52,6 +52,11 @@ create table if not exists atribuicao (
   usuario_id uuid not null
 );
 create index if not exists atribuicao_usuario on atribuicao (usuario_id, propriedade_id);
+-- Grupo de trabalho da propriedade: quem cria é o "dono" e dá acesso a outros usuários ("membro").
+alter table atribuicao add column if not exists papel text not null default 'membro';
+do $$ begin
+  alter table atribuicao add constraint atribuicao_papel check (papel in ('dono', 'membro'));
+exception when duplicate_object then null; end $$;
 
 create table if not exists animal (
   id uuid primary key, organizacao_id uuid not null references organizacao(id),
@@ -304,11 +309,20 @@ create or replace function sync_hlc_servidor() returns text language sql stable 
   select lpad((floor(extract(epoch from clock_timestamp()) * 1000))::bigint::text, 15, '0') || '-00000-servidor'
 $$;
 
+-- Acesso a uma propriedade = fazer parte do grupo dela (dono ou membro). O perfil admin NÃO vê as propriedades
+-- dos outros: ele só administra o que é da organização (catálogo e regras). p_admin fica por compatibilidade.
 create or replace function sync_tem_acesso(p_usuario uuid, p_admin boolean, p_propriedade uuid) returns boolean
 language sql stable as $$
-  select p_admin or exists (
+  select exists (
     select 1 from atribuicao a
     where a.usuario_id = p_usuario and a.propriedade_id = p_propriedade and a.excluido_em is null)
+$$;
+
+create or replace function sync_eh_dono(p_usuario uuid, p_propriedade uuid) returns boolean
+language sql stable as $$
+  select exists (
+    select 1 from atribuicao a
+    where a.usuario_id = p_usuario and a.propriedade_id = p_propriedade and a.papel = 'dono' and a.excluido_em is null)
 $$;
 
 /**
@@ -368,7 +382,15 @@ begin
       v_campos := (op->'campos') - 'id' - 'versao' - 'organizacao_id' - 'senha_hash' - 'atualizado_por';
       if v_tab not in ('animal', 'visita', 'atribuicao') then v_campos := v_campos - 'propriedade_id'; end if;
       if v_tab = 'usuario' and not v_admin then raise exception 'Sem permissão para alterar usuários'; end if;
-      if v_tab in ('atribuicao', 'regra') and not v_admin then raise exception 'Sem permissão para alterar %', v_tab; end if;
+      if v_tab = 'regra' and not v_admin then raise exception 'Sem permissão para alterar %', v_tab; end if;
+      if v_tab = 'atribuicao' then
+        -- Só o dono da propriedade mexe no grupo, e só em membros: o papel nunca vem do aparelho.
+        v_campos := v_campos - 'papel';
+        if exists (select 1 from atribuicao where id = v_id and papel = 'dono') then
+          raise exception 'O dono da propriedade não pode ser alterado';
+        end if;
+        if exists (select 1 from atribuicao where id = v_id) then v_campos := v_campos - 'usuario_id' - 'propriedade_id'; end if;
+      end if;
 
       execute format('select to_jsonb(t) from %I t where id = $1', v_tab) into v_atual using v_id;
       v_novo := coalesce(v_atual, jsonb_build_object('id', v_id, 'criado_em', coalesce(v_campos->>'criado_em', now()::text)));
@@ -435,7 +457,15 @@ begin
         if v_tab = 'propriedade' and v_atual is not null and not sync_tem_acesso(p_usuario, v_admin, v_prop) then
           raise exception 'Sem permissão nesta propriedade';
         end if;
+        if v_tab = 'atribuicao' and not sync_eh_dono(p_usuario, v_prop) then
+          raise exception 'Só o dono da propriedade altera quem tem acesso';
+        end if;
+        if v_tab = 'propriedade' and v_atual is not null and 'excluido_em' = any(v_aplicados)
+           and v_novo->>'excluido_em' is not null and not sync_eh_dono(p_usuario, v_prop) then
+          raise exception 'Só o dono pode excluir a propriedade';
+        end if;
 
+        if v_tab = 'atribuicao' and v_atual is null then v_novo := v_novo || '{"papel": "membro"}'; end if;
         v_seq := nextval('sync_seq');
         v_novo := v_novo || jsonb_build_object(
           'versao', v_seq, 'organizacao_id', u.organizacao_id, 'propriedade_id', v_prop,
@@ -456,10 +486,10 @@ begin
         on conflict (tabela, registro_id, campo) do update
           set hlc = excluded.hlc, usuario_id = excluded.usuario_id, versao = excluded.versao;
 
-        -- Vet que cria uma propriedade passa a ter acesso a ela.
-        if v_tab = 'propriedade' and v_atual is null and not v_admin then
-          insert into atribuicao (id, organizacao_id, usuario_id, propriedade_id, atualizado_por, versao)
-          values (gen_random_uuid(), u.organizacao_id, p_usuario, v_id, p_usuario::text, nextval('sync_seq'));
+        -- Quem cria uma propriedade é o dono dela (admin também).
+        if v_tab = 'propriedade' and v_atual is null then
+          insert into atribuicao (id, organizacao_id, usuario_id, propriedade_id, papel, atualizado_por, versao)
+          values (gen_random_uuid(), u.organizacao_id, p_usuario, v_id, 'dono', p_usuario::text, nextval('sync_seq'));
         end if;
       end if;
 
@@ -505,9 +535,12 @@ begin
     t,
     t,
     case
+      -- Usuários: só o próprio e quem divide alguma propriedade com ele.
+      when t = 'usuario' then case when p_propriedade is null then
+        '(t.id = $3 or t.id in (select a2.usuario_id from atribuicao a1 join atribuicao a2 on a2.propriedade_id = a1.propriedade_id '
+        'where a1.usuario_id = $3 and a1.excluido_em is null and a2.excluido_em is null))' else 'false' end
       when t = any(sync_tabelas_org()) then case when p_propriedade is null then 'true' else 'false' end
       when p_propriedade is not null then 't.propriedade_id = $4'
-      when u.perfil = 'admin' then 'true'
       else 't.propriedade_id in (select a.propriedade_id from atribuicao a where a.usuario_id = $3 and a.excluido_em is null)'
     end), ' union all ')
   into v_sql
@@ -523,6 +556,27 @@ begin
     'mudancas', v_res,
     'cursor', coalesce(v_max, coalesce(p_cursor, 0))::text,
     'tem_mais', v_n >= p_limite);
+end $$;
+
+-- Propriedades criadas antes dos grupos de trabalho ganham dono: quem enviou a criação (ou a última edição).
+do $$
+declare r record; v_dono uuid;
+begin
+  for r in select p.id, p.organizacao_id, p.atualizado_por from propriedade p
+           where not exists (select 1 from atribuicao a where a.propriedade_id = p.id and a.papel = 'dono') loop
+    select o.usuario_id into v_dono from sync_operacao o
+    where o.tabela = 'propriedade' and o.registro_id = r.id order by o.recebida_em limit 1;
+    if v_dono is null and r.atualizado_por ~ '^[0-9a-f-]{36}$' then
+      select id into v_dono from usuario where id = r.atualizado_por::uuid;
+    end if;
+    continue when v_dono is null;
+    update atribuicao set papel = 'dono', versao = nextval('sync_seq'), atualizado_em = now()
+    where propriedade_id = r.id and usuario_id = v_dono and excluido_em is null;
+    if not found then
+      insert into atribuicao (id, organizacao_id, usuario_id, propriedade_id, papel, atualizado_por, versao)
+      values (gen_random_uuid(), r.organizacao_id, v_dono, r.id, 'dono', 'sistema', nextval('sync_seq'));
+    end if;
+  end loop;
 end $$;
 
 
@@ -564,10 +618,13 @@ $$;
 -- Segurança:
 --   * Todas as tabelas do schema public ficam com RLS ligado e SEM políticas: a chave pública (anon) e os
 --     usuários logados não leem nem gravam tabela nenhuma diretamente pela API REST.
---   * O app só fala com o banco por 3 funções (security definer), que pegam o usuário de auth.uid():
+--   * Cada propriedade tem um grupo (tabela atribuicao): o dono (quem criou) e os membros a quem ele deu acesso.
+--     Só quem está no grupo vê e altera a propriedade e tudo dentro dela. Nem o admin vê as dos outros.
+--   * O app só fala com o banco por funções (security definer), que pegam o usuário de auth.uid():
 --       app_perfil()                      → dados do usuário logado
 --       app_sync_push(p_ops)              → envia operações (mesma regra de conflito do servidor próprio)
 --       app_sync_pull(p_cursor, …)        → baixa só o que o usuário pode ver
+--       app_equipe / app_adicionar_membro / app_remover_membro → grupo de trabalho da propriedade
 --   * As funções internas (sync_push/sync_pull com p_usuario) não podem ser chamadas pela API.
 --   * Fotos: bucket privado "fotos"; cada arquivo só pode ser gravado/lido por quem tem acesso à propriedade.
 -- ============================================================================
@@ -669,6 +726,47 @@ begin
   return sync_pull(auth.uid(), coalesce(p_cursor, 0), least(greatest(coalesce(p_limite, 500), 1), 1000), p_propriedade);
 end $$;
 
+-- ---------- Grupo de trabalho da propriedade (precisa de internet) ----------
+
+-- Quem tem acesso à propriedade. Só para quem faz parte do grupo.
+create or replace function app_equipe(p_propriedade uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not sync_tem_acesso(auth.uid(), false, p_propriedade) then raise exception 'Sem permissão nesta propriedade'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('usuario_id', u.id, 'nome', u.nome, 'email', u.email, 'papel', a.papel)
+                     order by a.papel = 'membro', u.nome)
+    from atribuicao a join usuario u on u.id = a.usuario_id
+    where a.propriedade_id = p_propriedade and a.excluido_em is null and u.ativo and u.excluido_em is null), '[]'::jsonb);
+end $$;
+
+-- O dono dá acesso (ver, cadastrar, editar e excluir dados da propriedade) a outro usuário do app, pelo e-mail.
+create or replace function app_adicionar_membro(p_propriedade uuid, p_email text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_u usuario%rowtype; v_org uuid;
+begin
+  perform pg_advisory_xact_lock(7311);
+  if not sync_eh_dono(auth.uid(), p_propriedade) then raise exception 'Só o dono da propriedade dá acesso a outras pessoas.'; end if;
+  select * into v_u from usuario where lower(email) = lower(trim(p_email)) and ativo and excluido_em is null;
+  if not found then raise exception 'Não há usuário do LactoNexo com esse e-mail.'; end if;
+  if sync_tem_acesso(v_u.id, false, p_propriedade) then return app_equipe(p_propriedade); end if;
+  select organizacao_id into v_org from propriedade where id = p_propriedade;
+  insert into atribuicao (id, organizacao_id, usuario_id, propriedade_id, papel, atualizado_por, versao)
+  values (gen_random_uuid(), v_org, v_u.id, p_propriedade, 'membro', auth.uid()::text, nextval('sync_seq'));
+  return app_equipe(p_propriedade);
+end $$;
+
+-- O dono tira o acesso de um membro. O dono não pode ser removido.
+create or replace function app_remover_membro(p_propriedade uuid, p_usuario uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  perform pg_advisory_xact_lock(7311);
+  if not sync_eh_dono(auth.uid(), p_propriedade) then raise exception 'Só o dono da propriedade tira o acesso de outras pessoas.'; end if;
+  update atribuicao set excluido_em = now(), atualizado_em = now(), atualizado_por = auth.uid()::text, versao = nextval('sync_seq')
+  where propriedade_id = p_propriedade and usuario_id = p_usuario and papel = 'membro' and excluido_em is null;
+  return app_equipe(p_propriedade);
+end $$;
+
 -- Pode gravar/ler o arquivo da foto? (nome do arquivo no bucket = id da foto)
 create or replace function lx_pode_foto(p_nome text) returns boolean
 language plpgsql stable security definer set search_path = public as $$
@@ -697,7 +795,7 @@ begin
   for f in
     select p.oid::regprocedure as assinatura from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind = 'f'
-      and p.proname not in ('app_perfil', 'app_sync_push', 'app_sync_pull')
+      and p.proname not in ('app_perfil', 'app_sync_push', 'app_sync_pull', 'app_equipe', 'app_adicionar_membro', 'app_remover_membro')
   loop
     execute format('revoke execute on function %s from public, anon, authenticated', f.assinatura);
   end loop;
@@ -711,6 +809,12 @@ revoke execute on function app_sync_pull(bigint, integer, uuid) from public, ano
 grant execute on function app_perfil() to authenticated;
 grant execute on function app_sync_push(jsonb) to authenticated;
 grant execute on function app_sync_pull(bigint, integer, uuid) to authenticated;
+revoke execute on function app_equipe(uuid) from public, anon;
+revoke execute on function app_adicionar_membro(uuid, text) from public, anon;
+revoke execute on function app_remover_membro(uuid, uuid) from public, anon;
+grant execute on function app_equipe(uuid) to authenticated;
+grant execute on function app_adicionar_membro(uuid, text) to authenticated;
+grant execute on function app_remover_membro(uuid, uuid) to authenticated;
 
 -- ---------- Fotos no Storage ----------
 

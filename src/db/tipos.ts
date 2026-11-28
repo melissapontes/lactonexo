@@ -33,6 +33,8 @@ export interface Propriedade extends Registro {
 export interface Atribuicao extends Registro {
   usuario_id: string;
   propriedade_id: string;
+  /** Quem criou a propriedade é o dono; membros recebem acesso do dono. Definido só no servidor. */
+  papel?: 'dono' | 'membro';
 }
 
 export interface Animal extends Registro {
