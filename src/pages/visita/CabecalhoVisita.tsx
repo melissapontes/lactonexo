@@ -15,7 +15,7 @@ export function CabecalhoVisita({ visitaId, pagina }: { visitaId: string; pagina
   if (!v) return null;
   return (
     <>
-      <Link to={`/propriedades/${v.propriedade_id}`} className="voltar">‹ {p?.nome ?? 'Propriedade'}</Link>
+      <Link to={`/propriedades/${v.propriedade_id}`} className="voltar">{p?.nome ?? 'Propriedade'}</Link>
       <div>
         <h1>Visita de {formatarData(v.data)}</h1>
         <p className="suave" style={{ margin: '4px 0 0' }}>{p?.nome}</p>

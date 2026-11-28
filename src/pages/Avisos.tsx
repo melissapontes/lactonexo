@@ -20,7 +20,7 @@ export function Avisos() {
 
   return (
     <main className="conteudo">
-      <Link to="/" className="voltar">‹ Início</Link>
+      <Link to="/" className="voltar">Início</Link>
       <h1>Avisos</h1>
       {!avisos ? (
         <p className="suave">Carregando…</p>

@@ -41,7 +41,7 @@ export function Painel() {
 
   return (
     <main className="conteudo">
-      <Link to={`/propriedades/${id}`} className="voltar">‹ {p.nome}</Link>
+      <Link to={`/propriedades/${id}`} className="voltar">{p.nome}</Link>
       <h1>Painel</h1>
 
       {!ultima ? (

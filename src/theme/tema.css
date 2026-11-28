@@ -229,5 +229,7 @@ h2 {
 }
 
 a {
-  color: var(--cor-foco);
+  color: var(--cor-marca);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }

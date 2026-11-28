@@ -47,8 +47,32 @@
 .voltar {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  gap: 2px;
+  align-self: flex-start;
+  min-height: 40px;
+  margin: -6px 0 -8px -6px;
+  padding: 0 10px 0 4px;
+  border-radius: 999px;
   font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--cor-marca);
+  text-decoration: none;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.voltar::before {
+  content: '';
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15 5l-7 7 7 7' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15 5l-7 7 7 7' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.voltar:active {
+  background: var(--cor-superficie-2);
 }
 .lista-cartoes {
   list-style: none;
@@ -60,12 +84,50 @@
 }
 .lista-cartoes > li > a,
 .cartao-link {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  justify-content: center;
+  gap: 2px;
   color: inherit;
   text-decoration: none;
   min-height: var(--toque);
+  padding-right: 28px;
+}
+/* Seta discreta: indica que o cartão abre outra tela. */
+.lista-cartoes > li > a::after,
+.cartao-link::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  background: var(--cor-texto-suave);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 5l7 7-7 7' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 5l7 7-7 7' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.cartao.cartao-link {
+  padding-right: 44px;
+}
+.cartao.cartao-link::after {
+  right: 16px;
+}
+.lista-cartoes > li.cartao {
+  padding: 12px 16px;
+  transition: border-color 0.15s;
+}
+.lista-cartoes > li.cartao:active,
+.cartao.cartao-link:active {
+  border-color: var(--cor-marca);
+}
+.lista-cartoes > li strong,
+.cartao-link strong {
+  font-size: 1.02rem;
+}
+.lista-cartoes .suave {
+  font-size: 0.9rem;
 }
 .lista-cartoes > li {
   display: flex;
@@ -342,7 +404,7 @@ body::after {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: 12px;
+  margin-top: 0;
 }
 .form-animal select {
   width: 100%;
@@ -366,4 +428,68 @@ body::after {
   background: var(--cor-erro);
   border-color: var(--cor-erro);
   color: var(--cor-superficie);
+}
+
+/* Cabeçalho de página: título forte, dados em linha suave, ação secundária pequena. */
+.cabecalho-pagina {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cabecalho-pagina h1 {
+  font-size: 1.6rem;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.cabecalho-pagina .meta {
+  margin: 4px 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.95rem;
+}
+.botao-pequeno {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 0.95rem;
+  border-radius: 999px;
+  flex: none;
+}
+/* Seções da página: título com contagem, conteúdo logo abaixo (sem cartão em volta). */
+.secao {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.secao-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1rem;
+}
+.contagem {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto-suave);
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.secao .vazio {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--cor-borda);
+  border-radius: var(--raio);
+}
+/* Atalho em destaque (ex.: Painel e sugestões). */
+.atalho-destaque {
+  border-left: 4px solid var(--cor-marca);
+  background: var(--cor-superficie);
+}
+.atalho-destaque strong {
+  color: var(--cor-marca);
 }
