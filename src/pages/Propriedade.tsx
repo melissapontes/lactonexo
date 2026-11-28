@@ -190,11 +190,11 @@ export function Propriedade() {
               </select>
             </label>
             <div className="acoes-circulo">
-              <button type="button" className="botao botao-circulo" aria-label="Fechar" title="Fechar" onClick={() => setNovoAnimalAberto(false)}>
-                <span aria-hidden="true">✕</span>
-              </button>
               <button type="submit" className="botao botao-primario botao-circulo" aria-label="Salvar animal" title="Salvar animal">
                 <span aria-hidden="true">✓</span>
+              </button>
+              <button type="button" className="botao botao-circulo botao-fechar" aria-label="Fechar" title="Fechar" onClick={() => setNovoAnimalAberto(false)}>
+                <span aria-hidden="true">✕</span>
               </button>
             </div>
           </form>
