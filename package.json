@@ -16,11 +16,13 @@
     "server:usuario": "tsx server/src/criar-usuario.ts",
     "server:vapid": "tsx server/src/gerar-vapid.ts",
     "test:server": "vitest run --config server/vitest.config.ts",
-    "build:e2e": "VITE_API_URL=http://localhost:8787 vite build --outDir dist-e2e"
+    "build:e2e": "VITE_API_URL=http://localhost:8787 vite build --outDir dist-e2e",
+    "supabase:sql": "tsx scripts/gerar-sql-supabase.ts"
   },
   "dependencies": {
     "@hono/node-server": "^1.13.7",
     "@node-rs/argon2": "^2.0.2",
+    "@supabase/supabase-js": "2.119.0",
     "dexie": "^4.0.10",
     "dexie-react-hooks": "^1.1.7",
     "fflate": "0.8.3",

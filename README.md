@@ -31,6 +31,9 @@ Para testar o modo offline, use o build (`preview`): o service worker não roda 
 
 ## Servidor (sincronização)
 
+Em produção o app usa o **Supabase**: veja [docs/supabase.md](docs/supabase.md) (variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`).
+A API própria abaixo continua servindo para testes locais e para o CI.
+
 Sem `VITE_API_URL`, o app funciona só no aparelho, sem login (útil para testar). Com servidor:
 
 ```bash

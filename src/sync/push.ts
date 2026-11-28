@@ -1,6 +1,6 @@
 import { ehIOS, estaInstalado } from '../lib/plataforma';
 import { chamarApi } from './http';
-import { API_URL } from './sessao';
+import { MODO_SERVIDOR } from './sessao';
 
 /**
  * Notificações no celular (Web Push com VAPID).
@@ -16,7 +16,8 @@ export type EstadoPush =
   | 'ativo';
 
 export async function estadoPush(): Promise<EstadoPush> {
-  if (!API_URL) return 'sem_servidor';
+  // Push precisa do servidor próprio (envio agendado com VAPID); no Supabase ainda não há esse envio.
+  if (MODO_SERVIDOR !== 'api') return 'sem_servidor';
   const temApi = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   if (!temApi) return ehIOS() && !estaInstalado() ? 'ios_instalar' : 'sem_suporte';
   if (Notification.permission === 'denied') return 'negado';

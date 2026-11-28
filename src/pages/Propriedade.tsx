@@ -9,7 +9,7 @@ import { lerMeta } from '../db/db';
 import { criarVisita, garantirCatalogo, hojeISO, itensCatalogo } from '../modules/mastite/dados';
 import { salvar } from '../sync/mutacoes';
 import { UFS } from './Inicio';
-import { API_URL } from '../sync/sessao';
+import { TEM_SERVIDOR } from '../sync/sessao';
 import { baixarPropriedade } from '../sync/motor';
 import { formatarDataHora } from '../lib/datas';
 import { useOnline } from '../sync/useEstadoSync';
@@ -96,7 +96,7 @@ export function Propriedade() {
         <span className={abertas ? 'selo selo-alerta' : 'suave'}>{abertas ? `${abertas} ${abertas === 1 ? 'sugestão aberta' : 'sugestões abertas'}` : 'Prevalência, agentes e resistência'}</span>
       </Link>
 
-      {API_URL && (
+      {TEM_SERVIDOR && (
         <section className="cartao" aria-label="Uso offline">
           <div className="topo-pagina">
             <span data-testid="baixado">

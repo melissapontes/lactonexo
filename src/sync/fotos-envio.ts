@@ -1,6 +1,7 @@
 import { db } from '../db/db';
 import { chamarApi } from './http';
-import { API_URL, sessaoAtual } from './sessao';
+import { MODO_SERVIDOR, sessaoAtual } from './sessao';
+import { enviarFotoSupabase } from './supabase';
 
 const PARTE = 256 * 1024;
 
@@ -9,7 +10,7 @@ const PARTE = 256 * 1024;
  * antes de começar, pergunta ao servidor quantos bytes ele já tem.
  */
 export async function enviarFotos() {
-  if (!API_URL || !sessaoAtual()) return;
+  if (!MODO_SERVIDOR || !sessaoAtual()) return;
   const pendentes = await db.foto.filter((f) => !f.excluido_em && f.envio !== 'enviada').toArray();
   for (const f of pendentes) {
     // O registro da foto precisa chegar antes do arquivo.
@@ -17,7 +18,13 @@ export async function enviarFotos() {
     const arq = await db.arquivo_foto.get(f.id);
     if (!arq) continue;
     try {
-      await enviarUma(f.id, arq.blob, arq.tipo);
+      if (MODO_SERVIDOR === 'supabase') {
+        await db.foto.update(f.id, { envio: 'enviando', bytes_enviados: 0 });
+        await enviarFotoSupabase(f.id, arq.blob, arq.tipo);
+        await db.foto.update(f.id, { envio: 'enviada', bytes_enviados: arq.blob.size });
+      } else {
+        await enviarUma(f.id, arq.blob, arq.tipo);
+      }
     } catch (e) {
       // Uma foto com problema não trava as outras; tenta de novo no próximo ciclo.
       await db.foto.update(f.id, { envio: 'pendente' });

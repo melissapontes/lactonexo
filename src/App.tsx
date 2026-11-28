@@ -20,8 +20,9 @@ import { Painel } from './pages/Painel';
 import { Creditos } from './pages/Creditos';
 import { Avisos } from './pages/Avisos';
 import { garantirRegras } from './modules/mastite/regras';
-import { API_URL } from './sync/sessao';
+import { MODO_SERVIDOR, TEM_SERVIDOR } from './sync/sessao';
 import { transporteHttp } from './sync/http';
+import { transporteSupabase } from './sync/supabase';
 import { configurarTransporte } from './sync/transporte';
 import { sincronizar } from './sync/motor';
 import { useSessao } from './sync/useSessao';
@@ -36,16 +37,16 @@ export function App() {
   }, []);
   useEffect(() => {
     // Com servidor configurado, sincroniza só com sessão; sem servidor, o app funciona só no aparelho.
-    configurarTransporte(API_URL && sessao ? transporteHttp : null);
-    if (API_URL && sessao) void sincronizar();
+    configurarTransporte(sessao ? (MODO_SERVIDOR === 'api' ? transporteHttp : MODO_SERVIDOR === 'supabase' ? transporteSupabase : null) : null);
+    if (TEM_SERVIDOR && sessao) void sincronizar();
   }, [sessao]);
 
-  if (API_URL && sessao === undefined) return null;
+  if (TEM_SERVIDOR && sessao === undefined) return null;
 
   return (
     <BrowserRouter>
       <Onboarding>
-        {API_URL && !sessao ? (
+        {TEM_SERVIDOR && !sessao ? (
           <Entrar />
         ) : (
           <>
