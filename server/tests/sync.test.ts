@@ -201,8 +201,19 @@ d('sync no servidor', () => {
     expect((await push(vetC, [op('atribuicao', randomUUID(), { usuario_id: vetA, propriedade_id: minha, papel: 'dono' }, hlc(903, 'caio'))])).rejeitadas).toEqual([]);
     const papel = await db.query('select papel from atribuicao where propriedade_id = $1 and usuario_id = $2', [minha, vetA]);
     expect(papel.rows).toEqual([{ papel: 'membro' }]);
-    const r3 = await push(vetA, [op('animal', randomUUID(), { propriedade_id: minha, identificacao: 'Mimosa', ativo: true }, hlc(904))]);
+    const vaca = randomUUID();
+    const r3 = await push(vetA, [op('animal', vaca, { propriedade_id: minha, identificacao: 'Mimosa', ativo: true }, hlc(904))]);
     expect(r3.rejeitadas).toEqual([]);
+    // Membro edita o animal, mas só o dono exclui.
+    const r4 = await push(vetA, [op('animal', vaca, { excluido_em: new Date().toISOString() }, hlc(905), await versao('animal', vaca))]);
+    expect(r4.rejeitadas[0].motivo).toBe('Só o dono da propriedade pode excluir animais');
+    const r5 = await push(vetC, [op('animal', vaca, { excluido_em: new Date().toISOString() }, hlc(906, 'caio'), await versao('animal', vaca))]);
+    expect(r5.rejeitadas).toEqual([]);
+    const visita = randomUUID();
+    expect((await push(vetA, [op('visita', visita, { propriedade_id: minha, data: '2026-11-28', status: 'em_campo' }, hlc(907))])).rejeitadas).toEqual([]);
+    const r6 = await push(vetA, [op('visita', visita, { excluido_em: new Date().toISOString() }, hlc(908), await versao('visita', visita))]);
+    expect(r6.rejeitadas[0].motivo).toBe('Só o dono da propriedade pode excluir visitas');
+    expect((await push(vetC, [op('visita', visita, { excluido_em: new Date().toISOString() }, hlc(909, 'caio'), await versao('visita', visita))])).rejeitadas).toEqual([]);
   });
 
   it('"Baixar para visita" traz a propriedade inteira, mesmo com cursor antigo', async () => {
