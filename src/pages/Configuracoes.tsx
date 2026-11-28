@@ -11,7 +11,7 @@ import { ConfigNotificacoes } from '../components/ConfigNotificacoes';
 import { ConfigInstalar } from '../components/ConfigInstalar';
 import { carregarExemploLaudo, exemploJaCarregado } from '../modules/mastite/seed-laudo';
 import { useNavigate } from 'react-router-dom';
-import { API_URL, sair } from '../sync/sessao';
+import { MODO_SERVIDOR, TEM_SERVIDOR, sair } from '../sync/sessao';
 import { useSessao } from '../sync/useSessao';
 
 type Tema = 'auto' | 'claro' | 'escuro' | 'contraste';
@@ -57,13 +57,13 @@ export function Configuracoes() {
 
       <ConfigInstalar />
 
-      {API_URL && sessao && (
+      {TEM_SERVIDOR && sessao && (
         <section className="cartao" aria-labelledby="t-conta">
           <h2 id="t-conta">Conta</h2>
           <p>
             {sessao.usuario.nome} · {sessao.usuario.email} · {sessao.usuario.perfil === 'admin' ? 'Administrador' : 'Veterinário'}
           </p>
-          <p className="suave">Sessão válida sem internet até {formatarDataHora(sessao.renovacao_expira_em)}.</p>
+          {MODO_SERVIDOR === 'api' && <p className="suave">Sessão válida sem internet até {formatarDataHora(sessao.renovacao_expira_em)}.</p>}
           <button
             type="button"
             className="botao"
@@ -114,7 +114,7 @@ export function Configuracoes() {
 
       <ConfigNotificacoes />
 
-      <EditorRegras editavel={!API_URL || sessao?.usuario.perfil === 'admin'} />
+      <EditorRegras editavel={!TEM_SERVIDOR || sessao?.usuario.perfil === 'admin'} />
 
       {!temExemplo && (
         <section className="cartao">

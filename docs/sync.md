@@ -57,10 +57,9 @@ Token de acesso de 1 hora; token de renovação de 30 dias (configurável em `DI
 Sem internet o app continua funcionando com a sessão guardada. Se ela expirar, a fila fica guardada e é enviada
 depois do novo login. Os tokens ficam no IndexedDB, não no localStorage.
 
-## Troca para o Supabase
+## Supabase
 
-- As tabelas (`server/sql/001_esquema.sql`) e as funções `sync_push`/`sync_pull` (`002_sync.sql`) rodam no Supabase.
-- O app fala com o servidor só por `SyncTransport` (`src/sync/transporte.ts`). Para o Supabase:
-  `push` → `supabase.rpc('sync_push', { p_usuario, p_ops })`, `pull` → `supabase.rpc('sync_pull', …)`.
-  Nessa troca, `p_usuario` passa a vir de `auth.uid()` dentro das funções (security definer), e o login passa para o Supabase Auth.
-- As fotos passam do PostgreSQL (`foto_arquivo`) para o Supabase Storage com upload retomável (TUS).
+Feito: veja [supabase.md](supabase.md). O app usa `transporteSupabase` (`src/sync/supabase.ts`), que chama
+`rpc('app_sync_push')` e `rpc('app_sync_pull')`; essas funções pegam o usuário de `auth.uid()` e chamam as mesmas
+`sync_push`/`sync_pull`. O login é o Supabase Auth. As fotos vão inteiras para o Storage (bucket privado `fotos`);
+como saem do aparelho já comprimidas (poucas centenas de KB), um envio repetido simplesmente substitui o arquivo.

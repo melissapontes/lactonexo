@@ -3,7 +3,7 @@ import { APP } from '../config/app';
 import { ativarPush, desativarPush, estadoPush, type EstadoPush } from '../sync/push';
 
 const TEXTO: Record<EstadoPush, string> = {
-  sem_servidor: `Notificações no celular precisam do servidor do ${APP.nome}. Enquanto isso, os avisos aparecem na tela Avisos.`,
+  sem_servidor: `Notificações no celular ainda não estão disponíveis. Enquanto isso, os avisos aparecem na tela Avisos.`,
   sem_suporte: 'Este navegador não recebe notificações. Os avisos continuam na tela Avisos.',
   ios_instalar: `No iPhone, as notificações só funcionam com o ${APP.nome} instalado na Tela de Início (iOS 16.4 ou mais novo). Toque em Compartilhar → Adicionar à Tela de Início e abra o app por lá.`,
   negado: 'As notificações foram bloqueadas. Para liberar: Ajustes do celular → Notificações → LactoNexo (ou nas configurações do site, no computador).',
