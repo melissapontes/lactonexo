@@ -336,3 +336,28 @@ body::after {
 .vazio {
   margin: 8px 0;
 }
+
+/* Formulário curto empilhado (ex.: novo animal), com ações em círculo. */
+.form-animal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.form-animal select {
+  width: 100%;
+}
+.acoes-circulo {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.botao-circulo {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.35rem;
+  line-height: 1;
+}
