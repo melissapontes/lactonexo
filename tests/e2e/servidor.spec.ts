@@ -21,7 +21,9 @@ async function entrar(context: BrowserContext, email: string): Promise<Page> {
 }
 
 async function sincronizarAgora(page: Page) {
+  await page.getByTestId('sync-selo').click();
   await page.getByRole('button', { name: 'Sincronizar agora' }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('pendentes')).toHaveText('Tudo salvo', { timeout: 15_000 });
 }
 

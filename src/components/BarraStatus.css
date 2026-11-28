@@ -120,3 +120,73 @@
   min-width: 0;
   white-space: nowrap;
 }
+
+/* Selo compacto de sincronização e o painel que ele abre. */
+.sync {
+  position: static;
+}
+.sync-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  margin: 4px 2px;
+  border-radius: 999px;
+  border: 1px solid var(--cor-borda);
+  background: var(--cor-superficie-2);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.sync-selo .barra-rede {
+  font-size: 0.85rem;
+}
+.sync-selo.problema {
+  border-color: var(--cor-alerta);
+}
+.sync-contador {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--cor-marca);
+  color: var(--cor-marca-texto);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sync-painel {
+  /* Ancorado na barra (sticky), alinhado à direita da tela. */
+  position: absolute;
+  right: 16px;
+  top: calc(100% + 6px);
+  width: min(320px, calc(100vw - 32px));
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 30;
+}
+.sync-painel[hidden] {
+  display: none;
+}
+.sync-painel p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.sync-titulo {
+  font-weight: 700;
+  font-size: 1rem !important;
+}
+.sync-alerta {
+  color: var(--cor-alerta);
+  font-weight: 600;
+  font-size: 0.9rem;
+}

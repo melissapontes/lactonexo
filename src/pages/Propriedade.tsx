@@ -78,20 +78,20 @@ export function Propriedade() {
 
   return (
     <main className="conteudo">
-      <Link to="/" className="voltar">‹ Propriedades</Link>
-      <div className="topo-pagina">
-        <div>
+      <Link to="/" className="voltar">Propriedades</Link>
+      <header className="cabecalho-pagina">
+        <div style={{ minWidth: 0 }}>
           <h1>{p.nome}</h1>
-          <p className="suave" style={{ margin: '4px 0 0' }}>
-            {[p.proprietario_nome, [p.municipio, p.uf].filter(Boolean).join('-')].filter(Boolean).join(' · ')}
-          </p>
+          {(p.proprietario_nome || p.municipio || p.uf) && (
+            <p className="meta">{[p.proprietario_nome, [p.municipio, p.uf].filter(Boolean).join('-')].filter(Boolean).join(' · ')}</p>
+          )}
         </div>
-        <button type="button" className="botao" onClick={() => setEditar((v) => !v)} aria-expanded={editar}>
-          {editar ? 'Fechar dados' : 'Editar dados'}
+        <button type="button" className="botao botao-pequeno" onClick={() => setEditar((v) => !v)} aria-expanded={editar}>
+          {editar ? 'Pronto' : 'Editar'}
         </button>
-      </div>
+      </header>
 
-      <Link to={`/propriedades/${id}/painel`} className="cartao cartao-link" data-testid="link-painel">
+      <Link to={`/propriedades/${id}/painel`} className="cartao cartao-link atalho-destaque" data-testid="link-painel">
         <strong>Painel e sugestões</strong>
         <span className={abertas ? 'selo selo-alerta' : 'suave'}>{abertas ? `${abertas} ${abertas === 1 ? 'sugestão aberta' : 'sugestões abertas'}` : 'Prevalência, agentes e resistência'}</span>
       </Link>
@@ -142,10 +142,12 @@ export function Propriedade() {
         </section>
       )}
 
-      <section className="cartao" aria-labelledby="t-visitas">
-        <h2 id="t-visitas">Visitas</h2>
+      <section className="secao" aria-labelledby="t-visitas">
+        <h2 id="t-visitas" className="secao-titulo">
+          Visitas {visitas?.length ? <span className="contagem">{visitas.length}</span> : null}
+        </h2>
         {visitas?.length === 0 && <p className="suave vazio">Nenhuma visita ainda.</p>}
-        <ul className="lista-cartoes" style={{ marginTop: 12 }} aria-label="Visitas">
+        <ul className="lista-cartoes" aria-label="Visitas">
           {visitas?.map((v) => (
             <li key={v.id} className="cartao">
               <Link to={`/visitas/${v.id}`} className="cartao-link">
@@ -172,10 +174,12 @@ export function Propriedade() {
         ]}
       />
 
-      <section className="cartao" aria-labelledby="t-animais">
-        <h2 id="t-animais">Animais ({animais?.length ?? 0})</h2>
+      <section className="secao" aria-labelledby="t-animais">
+        <h2 id="t-animais" className="secao-titulo">
+          Animais {animais?.length ? <span className="contagem">{animais.length}</span> : null}
+        </h2>
         {novoAnimalAberto && (
-          <form className="form-animal" onSubmit={novoAnimal} aria-label="Novo animal">
+          <form className="form-animal cartao" onSubmit={novoAnimal} aria-label="Novo animal">
             <label className="campo">
               Identificação (número ou nome)
               <input name="identificacao" autoComplete="off" required autoFocus />
@@ -204,7 +208,7 @@ export function Propriedade() {
         {animalSalvo && novoAnimalAberto && !aviso && (
           <p className="suave" role="status" data-testid="animal-salvo" style={{ margin: '8px 0 0', color: 'var(--cor-ok)' }}>✓ {animalSalvo}</p>
         )}
-        <ul className="lista-cartoes" style={{ marginTop: 12 }} aria-label="Animais">
+        <ul className="lista-cartoes" aria-label="Animais">
           {animais?.map((a) => (
             <li key={a.id} className="cartao">
               <Link to={`/animais/${a.id}`} className="cartao-link">

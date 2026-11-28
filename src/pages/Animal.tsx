@@ -38,7 +38,7 @@ export function Animal() {
 
   return (
     <main className="conteudo">
-      <Link to={`/propriedades/${a.propriedade_id}`} className="voltar">‹ {p?.nome ?? 'Propriedade'}</Link>
+      <Link to={`/propriedades/${a.propriedade_id}`} className="voltar">{p?.nome ?? 'Propriedade'}</Link>
       <h1>{a.identificacao}</h1>
       <section className="cartao grade-campos" aria-label="Dados do animal">
         <CampoAuto tabela="animal" id={id} campo="identificacao" valor={a.identificacao} rotulo="Identificação" obrigatorio />

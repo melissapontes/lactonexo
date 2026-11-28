@@ -48,7 +48,7 @@ export function Conflitos() {
 
   return (
     <main className="conteudo">
-      <Link to="/" className="voltar">‹ Início</Link>
+      <Link to="/" className="voltar">Início</Link>
       <h1>Conflitos para revisar</h1>
       <p className="suave">
         Duas pessoas alteraram o mesmo dado sem internet. O valor mais recente já está valendo; confira e escolha o correto.
