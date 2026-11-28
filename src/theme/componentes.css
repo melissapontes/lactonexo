@@ -361,3 +361,9 @@ body::after {
   font-size: 1.35rem;
   line-height: 1;
 }
+.botao-fechar,
+.botao-fechar:active {
+  background: var(--cor-erro);
+  border-color: var(--cor-erro);
+  color: var(--cor-superficie);
+}
