@@ -41,5 +41,5 @@ test('revisita marcada para hoje aparece no sino e na tela Avisos, mesmo sem ser
 
   // Sem servidor configurado, o app explica que os avisos ficam na tela Avisos.
   await page.goto('/configuracoes#notificacoes');
-  await expect(page.getByTestId('estado-push')).toContainText('precisam do servidor');
+  await expect(page.getByTestId('estado-push')).toContainText('ainda não estão disponíveis');
 });
