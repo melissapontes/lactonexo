@@ -586,11 +586,21 @@ begin
   return v;
 end $$;
 
+create or replace function lx_liberar_email(p_email text, p_novo uuid) returns void
+language sql security definer set search_path = public as $$
+  update usuario set email = email || '#removido-' || id, ativo = false, excluido_em = coalesce(excluido_em, now()),
+    versao = nextval('sync_seq'), atualizado_em = now(), atualizado_por = 'sistema'
+  where lower(email) = lower(p_email) and id <> p_novo and not exists (select 1 from auth.users a where a.id = usuario.id)
+$$;
+
 -- O primeiro usuário vira administrador; os seguintes entram como veterinários da mesma organização.
 create or replace function lx_criar_usuario(p_id uuid, p_email text, p_meta jsonb) returns void
 language plpgsql security definer set search_path = public as $$
 declare v_org uuid := lx_organizacao_padrao();
 begin
+  -- Usuário apagado no painel e criado de novo com o mesmo e-mail: o cadastro antigo fica inativo
+  -- (o histórico continua apontando para ele) e libera o e-mail para o novo.
+  perform lx_liberar_email(p_email, p_id);
   insert into usuario (id, organizacao_id, nome, email, perfil, crmv, atualizado_por)
   values (
     p_id, v_org,
@@ -608,6 +618,20 @@ begin
   perform lx_criar_usuario(new.id, new.email, coalesce(new.raw_user_meta_data, '{}'::jsonb));
   return new;
 end $$;
+
+-- Usuário apagado no painel: o cadastro fica inativo e o e-mail fica livre para ser usado de novo.
+create or replace function lx_auth_usuario_apagado() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update usuario set email = email || '#removido-' || id, ativo = false, excluido_em = coalesce(excluido_em, now()),
+    versao = nextval('sync_seq'), atualizado_em = now(), atualizado_por = 'sistema'
+  where id = old.id and ativo;
+  return old;
+end $$;
+
+drop trigger if exists lx_auth_usuario_apagado on auth.users;
+create trigger lx_auth_usuario_apagado after delete on auth.users
+  for each row execute function lx_auth_usuario_apagado();
 
 drop trigger if exists lx_auth_novo_usuario on auth.users;
 create trigger lx_auth_novo_usuario after insert on auth.users
