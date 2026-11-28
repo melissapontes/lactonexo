@@ -175,8 +175,8 @@ export function Propriedade() {
       <section className="cartao" aria-labelledby="t-animais">
         <h2 id="t-animais">Animais ({animais?.length ?? 0})</h2>
         {novoAnimalAberto && (
-          <form className="form-linha" style={{ alignItems: 'flex-end', marginTop: 12 }} onSubmit={novoAnimal} aria-label="Novo animal">
-            <label className="campo" style={{ flex: '2 1 160px' }}>
+          <form className="form-animal" onSubmit={novoAnimal} aria-label="Novo animal">
+            <label className="campo">
               Identificação (número ou nome)
               <input name="identificacao" autoComplete="off" required autoFocus />
             </label>
@@ -189,8 +189,14 @@ export function Propriedade() {
                 ))}
               </select>
             </label>
-            <button type="submit" className="botao botao-primario">Salvar animal</button>
-            <button type="button" className="botao" onClick={() => setNovoAnimalAberto(false)}>Fechar</button>
+            <div className="acoes-circulo">
+              <button type="button" className="botao botao-circulo" aria-label="Fechar" title="Fechar" onClick={() => setNovoAnimalAberto(false)}>
+                <span aria-hidden="true">✕</span>
+              </button>
+              <button type="submit" className="botao botao-primario botao-circulo" aria-label="Salvar animal" title="Salvar animal">
+                <span aria-hidden="true">✓</span>
+              </button>
+            </div>
           </form>
         )}
         {animais?.length === 0 && !novoAnimalAberto && <p className="suave vazio">Nenhum animal ainda.</p>}
