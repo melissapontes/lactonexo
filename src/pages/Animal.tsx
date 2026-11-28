@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { tituloPagina } from '../config/app';
 import { db } from '../db/db';
 import { CampoAuto } from '../components/Campos';
 import { itensCatalogo } from '../modules/mastite/dados';
-import { salvar } from '../sync/mutacoes';
+import { excluir, salvar } from '../sync/mutacoes';
+import { useSouDono } from '../sync/useSouDono';
 import { carregarHistorico, type AnimalHist } from '../modules/mastite/historico';
 import { IMPRESSO_CMT, IMPRESSO_TAMIS, TETOS } from '../modules/mastite/constantes';
 import { GraficoCmt } from '../components/Graficos';
@@ -26,6 +27,8 @@ export function Animal() {
   const categorias = useLiveQuery(() => itensCatalogo('categoria'), []);
   const hist = useLiveQuery(async () => (a ? (await carregarHistorico(a.propriedade_id)).animais.find((x) => x.animal_id === id) : undefined), [a?.propriedade_id, id]);
   const sugestoes = useSugestoes(a?.propriedade_id, id);
+  const navegar = useNavigate();
+  const souDono = useSouDono(a?.propriedade_id);
   const racas = useLiveQuery(async () => [...new Set((await db.animal.toArray()).map((x) => x.raca).filter(Boolean) as string[])], []);
 
   useEffect(() => {
@@ -60,6 +63,21 @@ export function Animal() {
         {sugestoes ? <ListaSugestoes sugestoes={sugestoes} /> : <p className="suave">Calculando…</p>}
       </section>
       {hist && <Historico h={hist} />}
+      {souDono && (
+        <button
+          type="button"
+          className="botao botao-pequeno"
+          style={{ alignSelf: 'flex-start' }}
+          data-testid="excluir-animal"
+          onClick={async () => {
+            if (!window.confirm(`Excluir "${a.identificacao}"? O histórico continua guardado, mas o animal sai da lista.`)) return;
+            await excluir('animal', id);
+            navegar(`/propriedades/${a.propriedade_id}`);
+          }}
+        >
+          Excluir animal
+        </button>
+      )}
     </main>
   );
 }

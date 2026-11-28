@@ -219,6 +219,10 @@ begin
            and v_novo->>'excluido_em' is not null and not sync_eh_dono(p_usuario, v_prop) then
           raise exception 'Só o dono pode excluir a propriedade';
         end if;
+        if v_tab in ('animal', 'visita') and v_atual is not null and 'excluido_em' = any(v_aplicados)
+           and v_novo->>'excluido_em' is not null and not sync_eh_dono(p_usuario, v_prop) then
+          raise exception 'Só o dono da propriedade pode excluir %', case v_tab when 'animal' then 'animais' else 'visitas' end;
+        end if;
 
         if v_tab = 'atribuicao' and v_atual is null then v_novo := v_novo || '{"papel": "membro"}'; end if;
         v_seq := nextval('sync_seq');

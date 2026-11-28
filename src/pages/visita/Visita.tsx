@@ -7,7 +7,8 @@ import type { StatusVisita } from '../../db/tipos';
 import { CampoAuto } from '../../components/Campos';
 import { adicionarAnimalNaVisita } from '../../modules/mastite/dados';
 import { IMPRESSO_CMT } from '../../modules/mastite/constantes';
-import { salvar } from '../../sync/mutacoes';
+import { excluir, salvar } from '../../sync/mutacoes';
+import { useSouDono } from '../../sync/useSouDono';
 import { STATUS_VISITA } from '../Propriedade';
 import { CabecalhoVisita } from './CabecalhoVisita';
 
@@ -35,6 +36,7 @@ export function Visita() {
   }, [v, linhas]);
   const [adicionar, setAdicionar] = useState(false);
   const [dados, setDados] = useState(false);
+  const souDono = useSouDono(v?.propriedade_id);
 
   if (!v) return <main className="conteudo">Carregando…</main>;
 
@@ -121,6 +123,21 @@ export function Visita() {
             </form>
           </div>
       </section>
+      )}
+      {souDono && (
+        <button
+          type="button"
+          className="botao botao-pequeno"
+          style={{ alignSelf: 'flex-start' }}
+          data-testid="excluir-visita"
+          onClick={async () => {
+            if (!window.confirm('Excluir esta visita? Ela sai da lista e do histórico da propriedade.')) return;
+            await excluir('visita', id);
+            navegar(`/propriedades/${v.propriedade_id}`);
+          }}
+        >
+          Excluir visita
+        </button>
       )}
     </main>
   );
