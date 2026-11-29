@@ -16,10 +16,13 @@ async function visitaCom(page: Page, data: string, cmtAE: string) {
   await page.getByLabel('Data da visita').fill(data);
   await page.getByLabel('Data da visita').blur();
   await page.getByRole('button', { name: 'Mimosa', exact: true }).click();
-  await page.getByTestId('tamis-AE').getByRole('radio', { name: 'Negativo' }).click();
-  await page.getByRole('button', { name: 'Próximo ›' }).click();
+  for (const t of ['AE', 'AD', 'PE', 'PD']) await page.getByTestId(`tamis-${t}`).getByRole('radio', { name: 'Negativo' }).click();
+  await expect(page.getByTestId('etapa-AE')).toHaveAttribute('aria-current', 'step');
   await page.getByTestId('cmt').getByRole('radio', { name: cmtAE, exact: true }).click();
-  await page.getByRole('button', { name: 'Restantes negativos' }).click();
+  for (const t of ['AD', 'PE', 'PD']) {
+    await expect(page.getByTestId(`etapa-${t}`)).toHaveAttribute('aria-current', 'step');
+    await page.getByTestId('cmt').getByRole('radio', { name: 'N', exact: true }).click();
+  }
   await expect(page.getByTestId('teto-PD')).toContainText('CMT -');
 }
 

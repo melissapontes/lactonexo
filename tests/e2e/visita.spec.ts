@@ -43,13 +43,21 @@ test('visita preenchida sem internet sobrevive a fechar e reabrir o app', async 
   // Etapa Tamis: um toque por teto.
   await page.getByTestId('tamis-AE').getByRole('radio', { name: 'Negativo' }).click();
   await page.getByTestId('tamis-AD').getByRole('radio', { name: 'Positivo' }).click();
-  await page.getByRole('button', { name: 'Próximo ›' }).click();
+  await page.getByTestId('tamis-PE').getByRole('radio', { name: 'Negativo' }).click();
+  await page.getByTestId('tamis-PD').getByRole('radio', { name: 'Negativo' }).click();
+  // Não existe atalho para marcar todos de uma vez: cada teto é avaliado um a um.
+  await expect(page.getByRole('button', { name: /negativos/i })).toHaveCount(0);
+  // Com os 4 tetos do Tamis marcados, passa sozinho para o CMT do AE.
+  await expect(page.getByTestId('etapa-AE')).toHaveAttribute('aria-current', 'step');
   // CMT do AE: N → passa sozinho para o AD.
   await page.getByTestId('cmt').getByRole('radio', { name: 'N', exact: true }).click();
   await expect(page.getByTestId('etapa-AD')).toHaveAttribute('aria-current', 'step');
   await page.getByTestId('cmt').getByRole('radio', { name: '+++', exact: true }).click();
-  // Restantes negativos leva à coleta; tubo 7 no AD.
-  await page.getByRole('button', { name: 'Restantes negativos' }).click();
+  await expect(page.getByTestId('etapa-PE')).toHaveAttribute('aria-current', 'step');
+  await page.getByTestId('cmt').getByRole('radio', { name: 'N', exact: true }).click();
+  await expect(page.getByTestId('etapa-PD')).toHaveAttribute('aria-current', 'step');
+  await page.getByTestId('cmt').getByRole('radio', { name: 'N', exact: true }).click();
+  // O último CMT leva à coleta; tubo 7 no AD.
   await page.getByTestId('teto-AD').click();
   await page.getByLabel('Nº do tubo').fill('7');
   await page.getByRole('button', { name: 'Tubo deste teto' }).click();
