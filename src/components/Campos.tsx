@@ -12,10 +12,12 @@ interface PropsCampo {
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
   lista?: string[];
   obrigatorio?: boolean;
+  /** Rótulo só para leitores de tela (ex.: listas em que repetir "Nome" em cada item polui). */
+  rotuloOculto?: boolean;
 }
 
 /** Campo de texto com salvamento automático (ao parar de digitar e ao sair do campo). */
-export function CampoAuto({ tabela, id, campo, valor, rotulo, tipo = 'text', inputMode, lista, obrigatorio }: PropsCampo) {
+export function CampoAuto({ tabela, id, campo, valor, rotulo, tipo = 'text', inputMode, lista, obrigatorio, rotuloOculto }: PropsCampo) {
   const [v, setV] = useState(valor ?? '');
   const ultimo = useRef(valor ?? '');
   const timer = useRef<number>();
@@ -40,7 +42,7 @@ export function CampoAuto({ tabela, id, campo, valor, rotulo, tipo = 'text', inp
 
   return (
     <label className="campo">
-      {rotulo}
+      {rotuloOculto ? <span className="visualmente-oculto">{rotulo}</span> : rotulo}
       <input
         data-campo={`${id}:${campo}`}
         type={tipo}

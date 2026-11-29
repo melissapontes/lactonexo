@@ -61,15 +61,16 @@ export function EditorRegras({ editavel }: { editavel: boolean }) {
           const p = parametrosDe(r) as unknown as Record<string, unknown>;
           return (
             <li key={r.id} className="cartao" data-testid={`regra-${r.tipo}`}>
-              <label className="form-linha" style={{ alignItems: 'center', fontWeight: 600 }}>
+              <label className="linha-chave linha-chave-titulo">
+                <span>{nomeRegra(r.tipo)}</span>
                 <input
                   type="checkbox"
+                  role="switch"
+                  className="chave"
                   checked={r.ativa}
                   disabled={!editavel}
                   onChange={(e) => void salvar('regra', { id: r.id, ativa: e.target.checked })}
-                  style={{ width: 24, height: 24 }}
                 />
-                {nomeRegra(r.tipo)}
               </label>
               <p className="suave" style={{ margin: '4px 0 8px' }}>{DESCRICAO[r.tipo]}</p>
               <div className="grade-campos">
@@ -86,15 +87,16 @@ export function EditorRegras({ editavel }: { editavel: boolean }) {
                   </>
                 )}
                 {r.tipo === 'resistencia' && (
-                  <label className="form-linha" style={{ alignItems: 'center' }}>
+                  <label className="linha-chave">
+                    <span>Incluir Intermediário</span>
                     <input
                       type="checkbox"
+                      role="switch"
+                      className="chave"
                       checked={Boolean(p.incluir_intermediario)}
                       disabled={!editavel}
                       onChange={(e) => void salvar('regra', { id: r.id, parametros: { ...p, incluir_intermediario: e.target.checked } })}
-                      style={{ width: 24, height: 24 }}
                     />
-                    Incluir Intermediário
                   </label>
                 )}
                 {r.tipo === 'revisita' && (

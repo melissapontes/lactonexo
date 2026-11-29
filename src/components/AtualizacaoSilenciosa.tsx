@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { APP } from '../config/app';
 import { instalarApp, useInstalar } from '../lib/instalar';
@@ -61,7 +62,9 @@ export function AtualizacaoSilenciosa() {
 
   const { ios, instalado, podeInstalar } = useInstalar();
   const [convite, setConvite] = useState<'espera' | 'visivel' | 'fim'>(() => (conviteJaMostrado() ? 'fim' : 'espera'));
-  const podeConvidar = !ios && !instalado && podeInstalar;
+  const navegar = useNavigate();
+  // No iPhone o Safari não instala sozinho: o convite leva às instruções em Configurações.
+  const podeConvidar = !instalado && (podeInstalar || ios);
 
   useEffect(() => {
     if (convite !== 'espera' || !podeConvidar) return;
@@ -89,7 +92,8 @@ export function AtualizacaoSilenciosa() {
           className="toast-acao"
           onClick={() => {
             setConvite('fim');
-            void instalarApp();
+            if (podeInstalar) void instalarApp();
+            else navegar('/configuracoes#instalar');
           }}
         >
           Instalar

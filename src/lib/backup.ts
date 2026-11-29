@@ -1,6 +1,7 @@
 import { APP } from '../config/app';
 import { db, VERSAO_SCHEMA } from '../db/db';
 import { TABELAS_SYNC } from '../db/tipos';
+import { ErroParaUsuario } from './mensagens';
 
 export interface ArquivoBackup {
   app: string;
@@ -55,8 +56,8 @@ export function nomeArquivoBackup(d = new Date()) {
  * operações da fila entram se o op_id ainda não existir (o servidor ignora duplicadas).
  */
 export async function restaurarBackup(b: ArquivoBackup): Promise<{ registros: number; ops: number }> {
-  if (b.app !== APP.nome || b.formato !== 1) throw new Error('Arquivo não é um backup do ' + APP.nome + '.');
-  if (b.versao_schema > VERSAO_SCHEMA) throw new Error('Backup feito por uma versão mais nova do app. Atualize o app antes.');
+  if (b.app !== APP.nome || b.formato !== 1) throw new ErroParaUsuario('Este arquivo não é um backup do ' + APP.nome + '.');
+  if (b.versao_schema > VERSAO_SCHEMA) throw new ErroParaUsuario('Este backup foi feito numa versão mais nova do app. Atualize o app antes.');
   let registros = 0;
   let ops = 0;
   const tabelas = TABELAS_SYNC.map((t) => db.table(t));

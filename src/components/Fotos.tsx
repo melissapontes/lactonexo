@@ -4,6 +4,7 @@ import { db } from '../db/db';
 import type { TabelaSync } from '../db/tipos';
 import { adicionarFoto } from '../lib/fotos';
 import { excluir } from '../sync/mutacoes';
+import { textoErro } from '../lib/mensagens';
 
 function Miniatura({ fotoId, progresso }: { fotoId: string; progresso: string }) {
   const [url, setUrl] = useState<string>();
@@ -41,10 +42,10 @@ export function FotosDo({ tabela, id }: { tabela: TabelaSync; id: string }) {
             <Miniatura
               fotoId={f.id}
               progresso={
-                f.envio === 'enviada' ? '✓ enviada' : f.envio === 'enviando' ? `enviando ${Math.round(((f.bytes_enviados ?? 0) / (f.bytes || 1)) * 100)}%` : 'na fila'
+                f.envio === 'enviada' ? 'enviada' : f.envio === 'enviando' ? `enviando ${Math.round(((f.bytes_enviados ?? 0) / (f.bytes || 1)) * 100)}%` : 'na fila'
               }
             />
-            <button type="button" className="botao" aria-label="Remover foto" onClick={() => void excluir('foto', f.id)}>✕</button>
+            <button type="button" className="remover-item" aria-label="Remover foto" title="Remover" onClick={() => void excluir('foto', f.id)}><span aria-hidden="true">✕</span></button>
           </div>
         ))}
       </div>
@@ -66,13 +67,13 @@ export function FotosDo({ tabela, id }: { tabela: TabelaSync; id: string }) {
           try {
             await adicionarFoto(tabela, id, arquivo);
           } catch (err) {
-            setErro(err instanceof Error ? err.message : 'Não foi possível guardar a foto.');
+            setErro(textoErro(err, 'Não foi possível guardar a foto.'));
           } finally {
             setProcessando(false);
           }
         }}
       />
-      {erro && <p className="aviso aviso-erro" role="alert">{erro}</p>}
+      {erro && <p className="mensagem-erro" role="alert">{erro}</p>}
     </div>
   );
 }

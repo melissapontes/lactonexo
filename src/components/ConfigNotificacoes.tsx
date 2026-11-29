@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { APP } from '../config/app';
 import { ativarPush, desativarPush, estadoPush, type EstadoPush } from '../sync/push';
+import { textoErro } from '../lib/mensagens';
 
 const TEXTO: Record<EstadoPush, string> = {
   sem_servidor: `Notificações no celular ainda não estão disponíveis. Enquanto isso, os avisos aparecem na tela Avisos.`,
@@ -25,7 +26,7 @@ export function ConfigNotificacoes() {
     try {
       setEstado(await f());
     } catch (e) {
-      setErro(e instanceof Error ? `Não foi possível: ${e.message}` : 'Não foi possível. Tente com internet.');
+      setErro(textoErro(e, 'Não foi possível agora. Tente com internet.'));
     } finally {
       setOcupado(false);
     }
@@ -45,7 +46,7 @@ export function ConfigNotificacoes() {
           Desativar neste aparelho
         </button>
       )}
-      {erro && <p className="aviso aviso-alerta" role="alert">{erro}</p>}
+      {erro && <p className="mensagem-erro" role="alert">{erro}</p>}
     </section>
   );
 }

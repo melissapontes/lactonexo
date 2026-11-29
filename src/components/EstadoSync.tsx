@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { APP } from '../config/app';
 import { formatarDataHora } from '../lib/datas';
 import { sincronizar } from '../sync/motor';
 import { useEstadoSync } from '../sync/useEstadoSync';
+
+const DIA = 24 * 60 * 60 * 1000;
 
 /**
  * Selo compacto no topo: Online/Offline e, se houver, o número de alterações a enviar.
@@ -33,8 +36,10 @@ export function EstadoSync() {
   let mensagem = '';
   if (r?.tipo === 'sem_servidor') mensagem = 'Servidor ainda não configurado. Os dados ficam guardados neste aparelho.';
   else if (r?.tipo === 'sessao') mensagem = r.mensagem;
-  else if (r?.tipo === 'erro') mensagem = `Não foi possível sincronizar: ${r.mensagem}. Tentaremos de novo.`;
-  const problema = r?.tipo === 'erro' || r?.tipo === 'sessao' || s.rejeitadas > 0;
+  // O motivo técnico do erro nunca aparece na tela.
+  else if (r?.tipo === 'erro') mensagem = 'Não foi possível sincronizar agora. Tentaremos de novo.';
+  const pendenciaVelha = !!s.maisAntiga && Date.now() - new Date(s.maisAntiga).getTime() > APP.diasAlertaPendencias * DIA;
+  const problema = r?.tipo === 'erro' || r?.tipo === 'sessao' || s.rejeitadas > 0 || pendenciaVelha;
 
   const textoPendentes =
     s.pendentes === 0 ? 'Tudo salvo' : `${s.pendentes} ${s.pendentes === 1 ? 'alteração pendente' : 'alterações pendentes'}`;
@@ -68,6 +73,12 @@ export function EstadoSync() {
           <Link to="/configuracoes#nao-sincronizadas" className="sync-alerta">
             {s.rejeitadas} não sincronizada(s)
           </Link>
+        )}
+        {pendenciaVelha && (
+          <p className="sync-alerta" data-testid="pendencia-velha">
+            Há alterações só neste aparelho há mais de {APP.diasAlertaPendencias} dias. Sincronize com sinal ou faça um{' '}
+            <Link to="/configuracoes#backup">backup</Link>.
+          </p>
         )}
         <p className="suave" data-testid="ultima-sync">
           Última sincronização: {s.ultimaSync ? formatarDataHora(s.ultimaSync) : 'nunca'}

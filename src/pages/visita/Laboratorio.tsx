@@ -116,28 +116,26 @@ export function Laboratorio() {
               />
             </label>
             <p className="suave" style={{ margin: '6px 0' }}>{rotuloAmostras(ab.tubos) || 'Sem amostra'}</p>
-            <table className="tabela-resp cartoes">
-              <tbody>
-                {ab.resultados.map((r) => (
-                  <tr key={r.id}>
-                    <td data-rotulo="Antibiótico" style={{ fontWeight: 600 }}>{r.antibiotico}</td>
-                    <td data-rotulo="">
-                      <Escolha<ResultadoAntibiograma>
-                        rotulo={`${r.antibiotico}`}
-                        opcoes={SIR}
-                        valor={r.resultado}
-                        rotuloOpcao={(o) => o.slice(0, 1)}
-                        aoEscolher={(resultado) => void salvar('antibiograma_resultado', { id: r.id, resultado })}
-                        classe="escolha-sir"
-                      />
-                    </td>
-                    <td data-rotulo="">
-                      <button type="button" className="botao" aria-label={`Remover ${r.antibiotico}`} onClick={() => void excluir('antibiograma_resultado', r.id)}>✕</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul className="lista-antibioticos">
+              {ab.resultados.map((r) => (
+                <li key={r.id}>
+                  <span className="lista-antibioticos-nome">{r.antibiotico}</span>
+                  <span className="lista-antibioticos-acoes">
+                    <Escolha<ResultadoAntibiograma>
+                      rotulo={`${r.antibiotico}`}
+                      opcoes={SIR}
+                      valor={r.resultado}
+                      rotuloOpcao={(o) => o.slice(0, 1)}
+                      aoEscolher={(resultado) => void salvar('antibiograma_resultado', { id: r.id, resultado })}
+                      classe="escolha-sir"
+                    />
+                    <button type="button" className="remover-item" aria-label={`Remover ${r.antibiotico}`} title="Remover" onClick={() => void excluir('antibiograma_resultado', r.id)}>
+                      <span aria-hidden="true">✕</span>
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
             <label className="campo" style={{ marginTop: 8 }}>
               Incluir antibiótico
               <select
@@ -184,18 +182,22 @@ export function Laboratorio() {
               <input value={rotuloAb} onChange={(e) => setRotuloAb(e.target.value)} list="lista-micros" autoComplete="off" />
               <datalist id="lista-micros">{micros?.map((m) => <option key={m.id} value={m.nome} />)}</datalist>
             </label>
-            <div className="form-linha">
-              <button type="button" className="botao" onClick={() => setNovoAb(null)}>Cancelar</button>
+            <div className="acoes-circulo">
               <button
                 type="button"
-                className="botao botao-primario"
+                className="botao botao-primario botao-circulo"
+                aria-label="Criar antibiograma"
+                title="Criar antibiograma"
                 onClick={async () => {
                   const abId = await salvar('antibiograma', { visita_id: id, rotulo_microrganismo: rotuloAb.trim() });
                   for (const amostra_id of novoAb) await salvar('antibiograma_amostra', { antibiograma_id: abId, amostra_id });
                   setNovoAb(null);
                 }}
               >
-                Criar antibiograma
+                <span aria-hidden="true">✓</span>
+              </button>
+              <button type="button" className="botao botao-circulo botao-fechar" aria-label="Fechar" title="Fechar" onClick={() => setNovoAb(null)}>
+                <span aria-hidden="true">✕</span>
               </button>
             </div>
           </div>

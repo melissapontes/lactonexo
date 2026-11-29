@@ -67,7 +67,7 @@ test('duas visitas com CMT alto geram sugestão; o vet registra a conduta e vê 
 
   // Regras ficam em Configurações e podem ser desligadas.
   await page.goto('/configuracoes');
-  const caixa = page.getByTestId('regra-cmt_consecutivo').getByRole('checkbox');
+  const caixa = page.getByTestId('regra-cmt_consecutivo').getByRole('switch');
   await expect(caixa).toBeChecked();
   // A caixa reflete o banco local: muda assim que a gravação termina.
   await caixa.click();

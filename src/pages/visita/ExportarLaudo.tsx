@@ -6,6 +6,7 @@ import { gerarCsv, gerarXlsx, nomeArquivo, TIPO_CSV, TIPO_XLSX } from '../../lib
 import { abasDaVisita, linhasLaudo } from '../../modules/mastite/exportar';
 import type { Laudo } from '../../modules/mastite/laudo';
 import { salvar } from '../../sync/mutacoes';
+import { textoErro } from '../../lib/mensagens';
 
 /** Ações do laudo: PDF (baixar ou enviar ao produtor) e planilhas. Tudo gerado no aparelho, sem internet. */
 export function ExportarLaudo({ laudo }: { laudo: Laudo }) {
@@ -44,7 +45,7 @@ export function ExportarLaudo({ laudo }: { laudo: Laudo }) {
                 setEstado('enviado');
               } else setEstado(r === 'baixado' ? 'baixado' : '');
             } catch (e) {
-              setErro(e instanceof Error ? e.message : 'Não foi possível gerar o PDF.');
+              setErro(textoErro(e, 'Não foi possível gerar o PDF. Tente de novo.'));
               setEstado('');
             }
           }}
@@ -60,7 +61,7 @@ export function ExportarLaudo({ laudo }: { laudo: Laudo }) {
               baixar(await pdf(), nomeArquivo(base, 'pdf'));
               setEstado('baixado');
             } catch (e) {
-              setErro(e instanceof Error ? e.message : 'Não foi possível gerar o PDF.');
+              setErro(textoErro(e, 'Não foi possível gerar o PDF. Tente de novo.'));
               setEstado('');
             }
           }}
@@ -92,7 +93,7 @@ export function ExportarLaudo({ laudo }: { laudo: Laudo }) {
           </div>
         </div>
       )}
-      {erro && <p className="aviso aviso-alerta" role="alert">{erro}</p>}
+      {erro && <p className="mensagem-erro" role="alert">{erro}</p>}
       <p className="suave" style={{ fontSize: '0.85rem', marginBottom: 0 }}>
         Excel traz o laudo, as Tabelas 1 a 3 e os antibiogramas em abas. CSV traz a tabela por animal e teto.
       </p>

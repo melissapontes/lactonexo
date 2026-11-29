@@ -146,7 +146,7 @@ export function Propriedade() {
                   await baixarPropriedade(id);
                   setBaixando('');
                 } catch (e) {
-                  setBaixando(e instanceof Error ? e.message : 'Falha ao baixar.');
+                  setBaixando('Não foi possível baixar agora. Tente de novo com sinal.');
                 }
               }}
             >
@@ -216,7 +216,7 @@ export function Propriedade() {
           </form>
         )}
         {animais?.length === 0 && !novoAnimalAberto && <p className="suave vazio">Nenhum animal ainda.</p>}
-        {aviso && <p className="aviso aviso-alerta" role="alert">{aviso}</p>}
+        {aviso && <p className="mensagem-erro" role="alert">{aviso}</p>}
         {animalSalvo && novoAnimalAberto && !aviso && (
           <p className="suave" role="status" data-testid="animal-salvo" style={{ margin: '8px 0 0', color: 'var(--cor-ok)' }}>✓ {animalSalvo}</p>
         )}
