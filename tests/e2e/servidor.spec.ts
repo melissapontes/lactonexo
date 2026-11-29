@@ -28,7 +28,7 @@ async function sincronizarAgora(page: Page) {
 }
 
 async function marcarCmtAE(page: Page, grau: string) {
-  await page.getByTestId('teto-AE').click();
+  await page.getByTestId('etapa-AE').click();
   await page.getByTestId('cmt').getByRole('radio', { name: grau, exact: true }).click();
 }
 
@@ -50,7 +50,7 @@ test('dois vets offline no mesmo teto: nada se perde e o conflito aparece para r
   const b = await entrar(ctxB, 'beto@e2e.br');
   await sincronizarAgora(b);
   await b.goto(urlAnimal);
-  await expect(b.getByTestId('teto-AE')).toContainText('CMT +');
+  await expect(b.getByTestId('etapa-AE')).toHaveAttribute('data-valor', '+');
 
   // Os dois ficam sem sinal e alteram o mesmo teto.
   await ctxA.setOffline(true);
@@ -63,7 +63,7 @@ test('dois vets offline no mesmo teto: nada se perde e o conflito aparece para r
   await a.close();
   const a2 = await ctxA.newPage();
   await a2.goto(urlAnimal);
-  await expect(a2.getByTestId('teto-AE')).toContainText('CMT ++');
+  await expect(a2.getByTestId('etapa-AE')).toHaveAttribute('data-valor', '++');
   await expect(a2.getByTestId('pendentes')).toHaveText('1 alteração pendente');
 
   // Sinal volta: Ana envia primeiro, Beto depois (a edição do Beto é a mais recente).
@@ -71,9 +71,9 @@ test('dois vets offline no mesmo teto: nada se perde e o conflito aparece para r
   await sincronizarAgora(a2);
   await ctxB.setOffline(false);
   await sincronizarAgora(b);
-  await expect(b.getByTestId('teto-AE')).toContainText('CMT +++');
+  await expect(b.getByTestId('etapa-AE')).toHaveAttribute('data-valor', '+++');
   await sincronizarAgora(a2);
-  await expect(a2.getByTestId('teto-AE')).toContainText('CMT +++');
+  await expect(a2.getByTestId('etapa-AE')).toHaveAttribute('data-valor', '+++');
 
   // Os dois veem o conflito; Ana escolhe o valor dela.
   await expect(a2.getByTestId('conflitos')).toHaveText('1 conflito para revisar');
@@ -84,7 +84,7 @@ test('dois vets offline no mesmo teto: nada se perde e o conflito aparece para r
   await sincronizarAgora(a2);
   await sincronizarAgora(b);
   await b.goto(urlAnimal);
-  await expect(b.getByTestId('teto-AE')).toContainText('CMT ++');
+  await expect(b.getByTestId('etapa-AE')).toHaveAttribute('data-valor', '++');
   await expect(b.getByTestId('conflitos')).toHaveCount(0);
 
   await ctxA.close();
