@@ -39,7 +39,7 @@ test('dois vets offline no mesmo teto: nada se perde e o conflito aparece para r
 
   // Ana abre a visita com sinal e sincroniza.
   await a.getByRole('link', { name: /Fazenda E2E/ }).click();
-  await expect(a.getByTestId('baixado')).toContainText('Pronta para uso offline');
+  await expect(a.getByTestId('baixado')).toContainText('Baixada');
   await adicionar(a, 'Nova visita');
   await a.getByRole('button', { name: 'Adicionar animal à visita' }).click();
   await a.getByRole('button', { name: '064', exact: true }).click();

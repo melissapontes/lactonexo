@@ -466,6 +466,40 @@ body::after {
   gap: 8px;
   font-size: 1.1rem;
 }
+/* Linha do título da seção com uma ação pequena à direita (ex.: baixar em Visitas). */
+.secao-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.secao-topo .secao-titulo {
+  margin: 0;
+}
+.botao-baixar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  margin-right: -10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--cor-marca);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.botao-baixar:active {
+  background: var(--cor-superficie-2);
+}
+.botao-baixar:disabled {
+  color: var(--cor-texto-suave);
+  cursor: default;
+}
 .contagem {
   min-width: 24px;
   height: 24px;
