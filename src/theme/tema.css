@@ -112,6 +112,9 @@ body {
 
 #root {
   min-height: 100%;
+  /* Nada pode passar da borda direita da tela: um texto longo quebra a linha em vez de alargar a página. */
+  overflow-x: clip;
+  overflow-wrap: break-word;
   display: flex;
   flex-direction: column;
   padding-left: env(safe-area-inset-left);
