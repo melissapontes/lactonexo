@@ -12,7 +12,6 @@ import { UFS } from './Inicio';
 import { MODO_SERVIDOR, TEM_SERVIDOR } from '../sync/sessao';
 import { EquipePropriedade } from '../components/EquipePropriedade';
 import { baixarPropriedade } from '../sync/motor';
-import { formatarDataHora } from '../lib/datas';
 import { useOnline } from '../sync/useEstadoSync';
 import { useSugestoes } from '../components/Sugestoes';
 import { Fab } from '../components/Fab';
@@ -24,6 +23,16 @@ const STATUS: Record<string, string> = {
   laudo_enviado: 'Laudo enviado',
 };
 export { STATUS as STATUS_VISITA };
+
+/** Texto do botão de baixar a propriedade para usar sem internet. */
+function rotuloBaixar(baixando: boolean, baixadoEm: string | undefined): string {
+  if (baixando) return 'Baixando…';
+  if (!baixadoEm) return 'Baixar para usar sem internet';
+  const dt = new Date(baixadoEm);
+  const hora = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  if (dt.toDateString() === new Date().toDateString()) return `Baixada às ${hora}`;
+  return `Baixada em ${dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}, ${hora}`;
+}
 
 export function Propriedade() {
   const { id = '' } = useParams();
@@ -97,33 +106,6 @@ export function Propriedade() {
         <span className={abertas ? 'selo selo-alerta' : 'suave'}>{abertas ? `${abertas} ${abertas === 1 ? 'sugestão aberta' : 'sugestões abertas'}` : 'Prevalência, agentes e resistência'}</span>
       </Link>
 
-      {TEM_SERVIDOR && (
-        <section className="cartao" aria-label="Uso offline">
-          <div className="topo-pagina">
-            <span data-testid="baixado">
-              {baixadoEm ? `✓ Pronta para uso offline (baixada em ${formatarDataHora(baixadoEm)})` : 'Ainda não baixada para uso offline.'}
-            </span>
-            <button
-              type="button"
-              className="botao"
-              disabled={!online || baixando === '…'}
-              onClick={async () => {
-                setBaixando('…');
-                try {
-                  const n = await baixarPropriedade(id);
-                  setBaixando(`${n} registros atualizados.`);
-                } catch (e) {
-                  setBaixando(e instanceof Error ? e.message : 'Falha ao baixar.');
-                }
-              }}
-            >
-              {baixando === '…' ? 'Baixando…' : 'Baixar para visita'}
-            </button>
-          </div>
-          {baixando && baixando !== '…' && <p className="suave" role="status" style={{ margin: '8px 0 0' }}>{baixando}</p>}
-        </section>
-      )}
-
       {editar && (
         <section className="cartao grade-campos" aria-label="Dados da propriedade">
           <CampoAuto tabela="propriedade" id={id} campo="nome" valor={p.nome} rotulo="Nome" obrigatorio />
@@ -146,10 +128,37 @@ export function Propriedade() {
       {editar && MODO_SERVIDOR === 'supabase' && <EquipePropriedade propriedadeId={id} />}
 
       <section className="secao" aria-labelledby="t-visitas">
-        <h2 id="t-visitas" className="secao-titulo">
-          Visitas {visitas?.length ? <span className="contagem">{visitas.length}</span> : null}
-        </h2>
-        {visitas?.length === 0 && <p className="suave vazio">Nenhuma visita ainda.</p>}
+        <div className="secao-topo">
+          <h2 id="t-visitas" className="secao-titulo">
+            Visitas {visitas?.length ? <span className="contagem">{visitas.length}</span> : null}
+          </h2>
+          {TEM_SERVIDOR && (
+            <button
+              type="button"
+              className="botao-baixar"
+              data-testid="baixado"
+              disabled={!online || baixando === '…'}
+              title="Copia os dados desta propriedade para o aparelho, para usar sem internet. Toque para atualizar."
+              aria-label={`${rotuloBaixar(baixando === '…', baixadoEm)}. Toque para baixar de novo os dados desta propriedade para usar sem internet.`}
+              onClick={async () => {
+                setBaixando('…');
+                try {
+                  await baixarPropriedade(id);
+                  setBaixando('');
+                } catch (e) {
+                  setBaixando(e instanceof Error ? e.message : 'Falha ao baixar.');
+                }
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              {rotuloBaixar(baixando === '…', baixadoEm)}
+            </button>
+          )}
+        </div>
+        {baixando && baixando !== '…' && <p className="suave" role="alert" style={{ margin: '0 0 8px' }}>{baixando}</p>}
+        {visitas?.length === 0 && <p className="suave vazio">Nenhuma visita ainda. Toque no + para criar.</p>}
         <ul className="lista-cartoes" aria-label="Visitas">
           {visitas?.map((v) => (
             <li key={v.id} className="cartao">
