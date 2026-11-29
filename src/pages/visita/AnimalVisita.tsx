@@ -73,7 +73,7 @@ export function AnimalVisita() {
     e.tipo === 'tamis' ? 'Tamis' : e.tipo === 'cmt' ? rotuloLinha(exames[e.i]) : e.tipo === 'amostras' ? 'Tubos' : e.tipo === 'conduta' ? 'Conduta' : 'Resumo';
   const tituloEtapa = (e: Etapa) =>
     e.tipo === 'tamis'
-      ? 'Tamis (caneca)'
+      ? 'Tamis'
       : e.tipo === 'cmt'
         ? `CMT · ${exames[e.i].posicao ? `${exames[e.i].posicao} ${NOME_TETO[exames[e.i].posicao!]}` : `Teto ${exames[e.i].linha}`}`
         : e.tipo === 'amostras'
