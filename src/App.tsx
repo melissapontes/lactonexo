@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AtualizacaoSilenciosa } from './components/AtualizacaoSilenciosa';
 import { BarraStatus } from './components/BarraStatus';
 import { Onboarding } from './components/Onboarding';
 import { DialogoConfirmar } from './components/Confirmar';
+import { LimiteErro, TelaAviso, recarregarLimpo } from './components/ErroTela';
 import { pedirPersistencia } from './lib/armazenamento';
 import { iniciarGatilhos } from './sync/motor';
 import { Configuracoes } from './pages/Configuracoes';
@@ -27,6 +28,7 @@ import { transporteSupabase } from './sync/supabase';
 import { configurarTransporte } from './sync/transporte';
 import { sincronizar } from './sync/motor';
 import { useSessao } from './sync/useSessao';
+import { enviarErros, registrarErro } from './lib/relatoErros';
 
 export function App() {
   const sessao = useSessao();
@@ -40,9 +42,14 @@ export function App() {
     // Com servidor configurado, sincroniza só com sessão; sem servidor, o app funciona só no aparelho.
     configurarTransporte(sessao ? (MODO_SERVIDOR === 'api' ? transporteHttp : MODO_SERVIDOR === 'supabase' ? transporteSupabase : null) : null);
     if (TEM_SERVIDOR && sessao) void sincronizar();
+    if (MODO_SERVIDOR !== 'supabase' || !sessao) return;
+    void enviarErros();
+    const aoVoltarSinal = () => void enviarErros();
+    window.addEventListener('online', aoVoltarSinal);
+    return () => window.removeEventListener('online', aoVoltarSinal);
   }, [sessao]);
 
-  if (TEM_SERVIDOR && sessao === undefined) return null;
+  if (TEM_SERVIDOR && sessao === undefined) return <Carregando />;
 
   return (
     <BrowserRouter>
@@ -53,6 +60,7 @@ export function App() {
           <>
         <BarraStatus />
         <AtualizacaoSilenciosa />
+        <LimiteErroDaRota>
         <Routes>
           <Route path="/" element={<Inicio />} />
           <Route path="/configuracoes" element={<Configuracoes />} />
@@ -68,10 +76,39 @@ export function App() {
           <Route path="/conflitos" element={<Conflitos />} />
           <Route path="*" element={<Inicio />} />
         </Routes>
+        </LimiteErroDaRota>
           </>
         )}
       </Onboarding>
       <DialogoConfirmar />
     </BrowserRouter>
   );
+}
+
+/** Enquanto lê a sessão do aparelho: logo do app, nunca tela branca. Se demorar, oferece tentar de novo. */
+function Carregando() {
+  const [demorou, setDemorou] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDemorou(true);
+      registrarErro(new Error('Sessão não carregou em 8 s (banco do aparelho não respondeu)'));
+    }, 8000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <TelaAviso carregando>
+      <p className="suave" style={{ margin: 0 }}>Abrindo…</p>
+      {demorou && (
+        <button type="button" className="botao botao-primario" style={{ width: '100%' }} onClick={() => void recarregarLimpo()}>
+          Tentar de novo
+        </button>
+      )}
+    </TelaAviso>
+  );
+}
+
+/** Erro numa tela não derruba o app: mostra a tela de erro e volta ao normal ao trocar de tela. */
+function LimiteErroDaRota({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  return <LimiteErro key={pathname}>{children}</LimiteErro>;
 }
