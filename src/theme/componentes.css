@@ -521,7 +521,6 @@ body::after {
 }
 /* Atalho em destaque (ex.: Painel e sugestões). */
 .atalho-destaque {
-  border-left: 4px solid var(--cor-marca);
   background: var(--cor-superficie);
 }
 .atalho-destaque strong {
