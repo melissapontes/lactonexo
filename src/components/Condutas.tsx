@@ -101,10 +101,14 @@ export function FormConduta({ visitaAnimalId, origem, aoTerminar }: { visitaAnim
           <input name="observacao" autoComplete="off" />
         </label>
       </div>
-      <div className="form-linha">
-        <button type="submit" className="botao botao-primario">Salvar conduta</button>
+      <div className="acoes-circulo">
+        <button type="submit" className="botao botao-primario botao-circulo" aria-label="Salvar conduta" title="Salvar conduta">
+          <span aria-hidden="true">✓</span>
+        </button>
         {aoTerminar && (
-          <button type="button" className="botao" onClick={aoTerminar}>Cancelar</button>
+          <button type="button" className="botao botao-circulo botao-fechar" aria-label="Fechar" title="Fechar" onClick={aoTerminar}>
+            <span aria-hidden="true">✕</span>
+          </button>
         )}
       </div>
     </form>

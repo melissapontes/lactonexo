@@ -1,3 +1,4 @@
+import { confirmar } from '../components/Confirmar';
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { APP, tituloPagina } from '../config/app';
@@ -67,8 +68,8 @@ export function Configuracoes() {
           <button
             type="button"
             className="botao"
-            onClick={() => {
-              if (pendentes > 0 && !window.confirm(`Há ${pendentes} alterações não sincronizadas. Elas continuam guardadas neste aparelho. Sair mesmo assim?`)) return;
+            onClick={async () => {
+              if (pendentes > 0 && !(await confirmar(`Há ${pendentes} alterações não sincronizadas. Elas continuam guardadas neste aparelho. Sair mesmo assim?`, 'Sair'))) return;
               void sair();
             }}
           >
