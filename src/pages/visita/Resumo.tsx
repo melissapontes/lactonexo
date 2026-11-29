@@ -131,7 +131,9 @@ export function Resumo() {
             {l.antibiogramas.map((ab) => (
               <article key={ab.id} className="cartao">
                 <h3 className="titulo-tabela">
-                  <em>{ab.rotulo_microrganismo}</em> – {rotuloAmostras(ab.tubos)}
+                  <em>{ab.rotulo_microrganismo}</em>
+                  {ab.rotulo_microrganismo && ab.tubos.length ? ' – ' : ''}
+                  {rotuloAmostras(ab.tubos) || (ab.rotulo_microrganismo ? '' : 'Antibiograma')}
                 </h3>
                 <table className="tabela-resp">
                   <tbody>

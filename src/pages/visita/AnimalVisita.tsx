@@ -150,9 +150,7 @@ export function AnimalVisita() {
               valor={e.tamis}
               rotuloOpcao={(o) => (o === 'negativo' ? 'Negativo' : 'Positivo')}
               aoEscolher={async (tamis) => {
-                const primeiraVez = !e.tamis;
                 await salvar('exame_teto', { id: e.id, tamis });
-                if (primeiraVez && e.cmt) ir(passo + 1);
               }}
               classe="escolha-2 escolha-tamis"
               testid={`tamis-${rotuloLinha(e)}`}
@@ -164,7 +162,6 @@ export function AnimalVisita() {
               valor={e.cmt}
               aoEscolher={async (cmt) => {
                 await salvar('exame_teto', { id: e.id, cmt });
-                if (e.tamis) ir(passo + 1);
               }}
               classe="escolha-cmt escolha-grande"
               testid="cmt"
@@ -268,16 +265,16 @@ export function AnimalVisita() {
         </section>
       )}
 
-      {etapa.tipo !== 'resumo' && (
-        <nav className="exame-rodape" aria-label="Navegar entre etapas">
-          {passo > 0 ? (
-            <button type="button" className="botao" onClick={() => ir(passo - 1)}>‹ Voltar</button>
-          ) : (
-            <span />
-          )}
+      <nav className="exame-rodape" aria-label="Navegar entre etapas">
+        {passo > 0 ? (
+          <button type="button" className="botao" onClick={() => ir(passo - 1)}>‹ Voltar</button>
+        ) : (
+          <span />
+        )}
+        {etapa.tipo !== 'resumo' && (
           <button type="button" className="botao botao-primario" onClick={() => ir(passo + 1)}>Próximo ›</button>
-        </nav>
-      )}
+        )}
+      </nav>
     </main>
   );
 }

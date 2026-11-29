@@ -20,6 +20,7 @@ async function visitaCom(page: Page, data: string, cmtAE: string) {
     await expect(page.getByTestId(`etapa-${t}`)).toHaveAttribute('aria-current', 'step');
     await page.getByTestId(`tamis-${t}`).getByRole('radio', { name: 'Negativo' }).click();
     await page.getByTestId('cmt').getByRole('radio', { name: t === 'AE' ? cmtAE : 'N', exact: true }).click();
+    await page.getByRole('button', { name: 'Próximo ›' }).click();
   }
   await expect(page.getByTestId('teto-PD')).toContainText('CMT -');
 }

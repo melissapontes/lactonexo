@@ -93,7 +93,7 @@ export function FormConduta({ visitaAnimalId, origem, aoTerminar }: { visitaAnim
         {tipo === 'revisita' && (
           <label className="campo">
             Data da revisita
-            <input name="data_revisita" type="date" required />
+            <input name="data_revisita" type="date" />
           </label>
         )}
         <label className="campo" style={{ gridColumn: '1 / -1' }}>

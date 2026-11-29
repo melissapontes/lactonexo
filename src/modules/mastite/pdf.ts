@@ -192,7 +192,9 @@ function antibiogramas(doc: Doc, l: Laudo, y: number) {
   y += 5;
   const esquerda = LARGURA / 2 - 55;
   for (const ab of l.antibiogramas) {
-    const sufixo = ` – ${rotuloAmostras(ab.tubos)}`;
+    // Microrganismo e amostra são opcionais: o título mostra o que houver.
+    const amostras = rotuloAmostras(ab.tubos);
+    const sufixo = ab.rotulo_microrganismo ? (amostras ? ` – ${amostras}` : '') : amostras || 'Antibiograma';
     autoTable(doc, {
       ...BASE,
       startY: y,
