@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import type { Cmt, ExameTeto, Tamis, Teto } from '../../db/tipos';
 import { Escolha } from '../../components/Campos';
-import { GRAUS_CMT_EXAME, IMPRESSO_CMT, IMPRESSO_TAMIS, NOME_TETO, TETOS } from '../../modules/mastite/constantes';
+import { GRAUS_CMT, IMPRESSO_CMT, IMPRESSO_TAMIS, NOME_TETO, TETOS } from '../../modules/mastite/constantes';
 import { registrarTubo } from '../../modules/mastite/dados';
 import { salvar } from '../../sync/mutacoes';
 import { FotosDo } from '../../components/Fotos';
@@ -162,8 +162,7 @@ export function AnimalVisita() {
               <p className="linha-teto-nome">Teto {rotuloLinha(e)}</p>
               <Escolha<Cmt>
                 rotulo={`CMT ${rotuloLinha(e)}`}
-                opcoes={GRAUS_CMT_EXAME}
-                rotuloOpcao={(o) => (o === 'N' ? '−' : o)}
+                opcoes={GRAUS_CMT}
                 valor={e.cmt}
                 aoEscolher={(cmt) => void salvar('exame_teto', { id: e.id, cmt })}
                 classe="escolha-cmt escolha-cmt-linha"

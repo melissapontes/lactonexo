@@ -20,7 +20,7 @@ async function visitaCom(page: Page, data: string, cmtAE: string) {
   for (const t of ['AE', 'AD', 'PE', 'PD']) await page.getByTestId(`tamis-${t}`).getByRole('radio', { name: 'Negativo' }).click();
   await page.getByRole('button', { name: 'Próximo ›' }).click();
   for (const t of ['AE', 'AD', 'PE', 'PD']) {
-    await page.getByTestId(`cmt-${t}`).getByRole('radio', { name: t === 'AE' ? cmtAE : '−', exact: true }).click();
+    await page.getByTestId(`cmt-${t}`).getByRole('radio', { name: t === 'AE' ? cmtAE : 'N', exact: true }).click();
   }
   await page.getByRole('button', { name: 'Próximo ›' }).click();
   await expect(page.getByTestId('teto-PD')).toContainText('CMT -');

@@ -47,14 +47,14 @@ test('visita preenchida sem internet sobrevive a fechar e reabrir o app', async 
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Tamis (caneca)');
   // Não existe atalho para marcar todos de uma vez: cada teto é avaliado um a um.
   await expect(page.getByRole('button', { name: /negativos/i })).toHaveCount(0);
-  const tetos: [string, string, string][] = [['AE', 'Negativo', '−'], ['AD', 'Positivo', '+++'], ['PE', 'Negativo', '−'], ['PD', 'Negativo', '−']];
+  const tetos: [string, string, string][] = [['AE', 'Negativo', 'N'], ['AD', 'Positivo', '+++'], ['PE', 'Negativo', 'N'], ['PD', 'Negativo', 'N']];
   for (const [t, tamis] of tetos) await page.getByTestId(`tamis-${t}`).getByRole('radio', { name: tamis }).click();
   // Não avança sozinho: o vet decide quando ir para a próxima etapa.
   await expect(page.getByTestId('etapa-Tamis')).toHaveAttribute('aria-current', 'step');
   await page.getByRole('button', { name: 'Próximo ›' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('CMT');
-  // CMT: negativo é o sinal de menos e depois as cruzes de 1 a 4 (sem "T").
-  await expect(page.getByTestId('cmt-AE').getByRole('radio')).toHaveText(['−', '+', '++', '+++', '++++']);
+  // CMT: N (negativo), T (traços) e as cruzes de 1 a 4; só as letras e as cruzes.
+  await expect(page.getByTestId('cmt-AE').getByRole('radio')).toHaveText(['N', 'T', '+', '++', '+++', '++++']);
   for (const [t, , cmt] of tetos) await page.getByTestId(`cmt-${t}`).getByRole('radio', { name: cmt, exact: true }).click();
   await expect(page.getByTestId('etapa-CMT')).toHaveAttribute('aria-current', 'step');
   await page.getByRole('button', { name: 'Próximo ›' }).click();
