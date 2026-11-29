@@ -33,26 +33,15 @@ function publicar(s: Sessao | null) {
   ouvintes.forEach((o) => o(s));
 }
 
-/** Sessão guardada no IndexedDB (não em localStorage). Vale offline até a renovação expirar. */
+/**
+ * Sessão guardada no IndexedDB (não em localStorage). O usuário fica logado até escolher "Sair":
+ * nada desloga sozinho (nem tempo, nem token recusado, nem falta de internet).
+ * Se o servidor recusar o token, só a sincronização para e avisa "Entre de novo para sincronizar".
+ */
 export async function carregarSessao(): Promise<Sessao | null> {
   const s = (await lerMeta<Sessao>('sessao')) ?? null;
-  const valida = s && Date.parse(s.renovacao_expira_em) > Date.now() ? s : null;
-  publicar(valida);
-  if (MODO_SERVIDOR === 'supabase') ouvirSupabase();
-  return valida;
-}
-
-let ouvindoSupabase = false;
-/** Saída de verdade (token de renovação revogado ou "Sair"): volta para a tela de entrar. Sem internet nada muda. */
-function ouvirSupabase() {
-  if (ouvindoSupabase) return;
-  ouvindoSupabase = true;
-  supabase().auth.onAuthStateChange((evento) => {
-    if (evento === 'SIGNED_OUT' && atual) {
-      void gravarMeta('sessao', null);
-      publicar(null);
-    }
-  });
+  publicar(s);
+  return s;
 }
 
 export const sessaoAtual = () => atual;
@@ -85,7 +74,6 @@ async function entrarSupabase(email: string, senha: string): Promise<{ ok: true;
     await sb.auth.signOut();
     return { ok: false, erro: 'Usuário sem cadastro ativo no LactoNexo.' };
   }
-  ouvirSupabase();
   // Refresh token do Supabase não expira por tempo; a sessão offline vale até sair ou ser revogada.
   const expira = new Date(Date.now() + 3650 * 86_400_000).toISOString();
   return { ok: true, dados: { acesso: '', renovacao: '', renovacao_expira_em: expira, usuario: data as Sessao['usuario'] } };
@@ -120,10 +108,7 @@ export async function renovarSessao(): Promise<boolean> {
     await guardar(r.dados);
     return true;
   }
-  if (r.status === 401) {
-    await gravarMeta('sessao', null);
-    publicar(null);
-  }
+  // Token recusado: continua logado no app; a sincronização avisa para entrar de novo.
   return false;
 }
 

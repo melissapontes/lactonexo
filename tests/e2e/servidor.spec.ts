@@ -90,3 +90,43 @@ test('dois vets offline no mesmo teto: nada se perde e o conflito aparece para r
   await ctxA.close();
   await ctxB.close();
 });
+
+test('Sair pelo menu ☰ volta para a tela de entrar', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('E-mail').fill('ana@e2e.br');
+  await page.getByLabel('Senha').fill('senha-e2e-123');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('link', { name: /Fazenda E2E/ })).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId('menu').click();
+  await expect(page.getByRole('navigation', { name: 'Menu principal' })).toContainText('ana@e2e.br');
+  await page.getByRole('button', { name: 'Sair', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
+});
+
+test('continua logado ao reabrir, mesmo com o token vencido; só sai pelo "Sair"', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('E-mail').fill('ana@e2e.br');
+  await page.getByLabel('Senha').fill('senha-e2e-123');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('link', { name: /Fazenda E2E/ })).toBeVisible({ timeout: 15_000 });
+  // Vence a sessão guardada no aparelho e reabre o app.
+  await page.evaluate(
+    () =>
+      new Promise<void>((ok, erro) => {
+        const r = indexedDB.open('lactonexo');
+        r.onerror = erro;
+        r.onsuccess = () => {
+          const loja = r.result.transaction('meta', 'readwrite').objectStore('meta');
+          const g = loja.get('sessao');
+          g.onsuccess = () => {
+            const v = g.result.valor;
+            loja.put({ chave: 'sessao', valor: { ...v, renovacao: 'recusado', renovacao_expira_em: '2000-01-01T00:00:00Z' } });
+            loja.transaction.oncomplete = () => ok();
+          };
+        };
+      }),
+  );
+  await page.reload();
+  await expect(page.getByRole('link', { name: /Fazenda E2E/ })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Entrar' })).toHaveCount(0);
+});
