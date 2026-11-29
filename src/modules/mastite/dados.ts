@@ -63,6 +63,11 @@ export async function criarVisita(propriedade_id: string, data: string, veterina
 
 /** Adiciona o animal à visita com os 4 tetos rotulados (AE, AD, PE, PD) e sem resultados. */
 export async function adicionarAnimalNaVisita(visita_id: string, animal_id: string): Promise<string> {
+  // A visita só recebe animais da propriedade dela. O mesmo animal pode estar em várias visitas, uma vez em cada.
+  const [visita, animal] = await Promise.all([db.visita.get(visita_id), db.animal.get(animal_id)]);
+  if (!visita || !animal || animal.propriedade_id !== visita.propriedade_id) {
+    throw new Error('Este animal é de outra propriedade e não pode entrar nesta visita.');
+  }
   const atuais = (await db.visita_animal.where('visita_id').equals(visita_id).filter(ativo).toArray());
   const ja = atuais.find((v) => v.animal_id === animal_id);
   if (ja) return ja.id;

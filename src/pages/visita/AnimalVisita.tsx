@@ -111,7 +111,7 @@ export function AnimalVisita() {
     <main className="conteudo exame">
       <Link to={`/visitas/${id}`} className="voltar">Visita de {visita ? formatarData(visita.data) : '…'}</Link>
       <h1 className="exame-animal">
-        {visitaAnimal.ordem}. {animal?.identificacao}
+        {animal?.identificacao}
       </h1>
 
       <nav className="etapas" aria-label="Etapas do exame">

@@ -100,6 +100,29 @@ d('sync no servidor', () => {
     expect(r.adiadas).toEqual([orfa.op_id]);
   });
 
+  it('animal e visita têm uma só propriedade; a visita só recebe animais dela; o animal pode estar em várias visitas', async () => {
+    const { animal, visita } = await exameNovo();
+    // Mudar a propriedade depois de criado não tem efeito.
+    const outra = randomUUID();
+    await push(vetA, [op('propriedade', outra, { nome: 'Outra' }, hlc(20))]);
+    await push(vetA, [op('animal', animal, { propriedade_id: outra }, hlc(21)), op('visita', visita, { propriedade_id: outra }, hlc(21))]);
+    expect((await db.query('select propriedade_id from animal where id = $1', [animal])).rows[0].propriedade_id).toBe(prop);
+    expect((await db.query('select propriedade_id from visita where id = $1', [visita])).rows[0].propriedade_id).toBe(prop);
+    // Animal de outra fazenda não entra nesta visita.
+    const deFora = randomUUID();
+    await push(vetA, [op('animal', deFora, { propriedade_id: outra, identificacao: '02', ativo: true }, hlc(22))]);
+    const errado = op('visita_animal', randomUUID(), { visita_id: visita, animal_id: deFora, ordem: 2 }, hlc(23));
+    const r = await push(vetA, [errado]);
+    expect(r.rejeitadas.map((x: { op_id: string }) => x.op_id)).toEqual([errado.op_id]);
+    // O mesmo animal numa segunda visita da mesma fazenda: aceito.
+    const visita2 = randomUUID();
+    const r2 = await push(vetA, [
+      op('visita', visita2, { propriedade_id: prop, data: '2026-10-29', status: 'em_campo' }, hlc(24)),
+      op('visita_animal', randomUUID(), { visita_id: visita2, animal_id: animal, ordem: 1 }, hlc(24)),
+    ]);
+    expect(r2.rejeitadas).toEqual([]);
+  });
+
   it('vet sem atribuição é recusado e não enxerga a propriedade', async () => {
     const o = op('animal', randomUUID(), { propriedade_id: prop, identificacao: 'X', ativo: true }, hlc(12));
     const r = await push(vetC, [o]);
