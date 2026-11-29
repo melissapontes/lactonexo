@@ -75,7 +75,7 @@ export function AnimalVisita() {
     e.tipo === 'tamis'
       ? 'Tamis'
       : e.tipo === 'cmt'
-        ? `CMT · ${exames[e.i].posicao ? `${exames[e.i].posicao} ${NOME_TETO[exames[e.i].posicao!]}` : `Teto ${exames[e.i].linha}`}`
+        ? `CMT · ${exames[e.i].posicao ? `Teto ${exames[e.i].posicao} (${NOME_TETO[exames[e.i].posicao!].toLocaleLowerCase('pt-BR')})` : `Teto ${exames[e.i].linha}`}`
         : e.tipo === 'amostras'
           ? 'Coleta de amostra e fotos'
           : e.tipo === 'conduta'
@@ -134,7 +134,7 @@ export function AnimalVisita() {
         <section className="exame-passo" aria-label="Tamis dos tetos">
           {exames.map((e) => (
             <div key={e.id} className="linha-tamis">
-              <span className="linha-tamis-teto">{rotuloLinha(e)}</span>
+              <span className="linha-tamis-teto"><small>Teto</small>{rotuloLinha(e)}</span>
               <Escolha<Tamis>
                 rotulo={`Tamis ${rotuloLinha(e)}`}
                 opcoes={['negativo', 'positivo']}

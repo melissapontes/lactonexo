@@ -105,7 +105,7 @@ export function Resumo() {
       <div className="tabelas-resumo">
         <TabelaResumo
           id="tabela-1"
-          titulo={`Tabela 1: Resultado do teste de caneca (Tamis) para diagnóstico de Mastite Clínica, realizados em ${l.tabela1.total} tetos de ${t.animais} animais em lactação`}
+          titulo={`Tabela 1: Resultado do Tamis para diagnóstico de Mastite Clínica, realizados em ${l.tabela1.total} tetos de ${t.animais} animais em lactação`}
           tabela={l.tabela1}
         />
         <TabelaResumo
