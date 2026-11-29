@@ -149,10 +149,6 @@
   color: var(--cor-marca-texto);
   border-color: var(--cor-marca);
 }
-.escolha-op.marcado::before {
-  content: '✓ ';
-  font-size: 0.85em;
-}
 .selo {
   display: inline-block;
   border-radius: 999px;
