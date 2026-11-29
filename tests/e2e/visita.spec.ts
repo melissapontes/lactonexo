@@ -49,11 +49,12 @@ test('visita preenchida sem internet sobrevive a fechar e reabrir o app', async 
   for (const [t, tamis, cmt] of tetos) {
     await expect(page.getByTestId(`etapa-${t}`)).toHaveAttribute('aria-current', 'step');
     await page.getByTestId(`tamis-${t}`).getByRole('radio', { name: tamis }).click();
-    // Só o Tamis não basta: continua no mesmo teto até marcar o CMT.
-    await expect(page.getByTestId(`etapa-${t}`)).toHaveAttribute('aria-current', 'step');
     await page.getByTestId('cmt').getByRole('radio', { name: cmt, exact: true }).click();
+    // Não avança sozinho: o vet decide quando ir para a próxima etapa.
+    await expect(page.getByTestId(`etapa-${t}`)).toHaveAttribute('aria-current', 'step');
+    await page.getByRole('button', { name: 'Próximo ›' }).click();
   }
-  // O último CMT leva à coleta; tubo 7 no AD.
+  // Depois do PD, Próximo leva à coleta; tubo 7 no AD.
   await page.getByTestId('teto-AD').click();
   await page.getByLabel('Nº do tubo').fill('7');
   await page.getByRole('button', { name: 'Tubo deste teto' }).click();
