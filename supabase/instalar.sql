@@ -350,6 +350,7 @@ declare
   v_aplicados text[];
   v_seq bigint;
   v_prop uuid;
+  v_outra uuid;
   v_cols text;
   v_admin boolean;
   aceitas jsonb := '[]';
@@ -393,6 +394,8 @@ begin
       end if;
 
       execute format('select to_jsonb(t) from %I t where id = $1', v_tab) into v_atual using v_id;
+      -- Um animal e uma visita pertencem a uma só propriedade: depois de criados, não mudam de propriedade.
+      if v_tab in ('animal', 'visita') and v_atual is not null then v_campos := v_campos - 'propriedade_id'; end if;
       v_novo := coalesce(v_atual, jsonb_build_object('id', v_id, 'criado_em', coalesce(v_campos->>'criado_em', now()::text)));
       v_campos := v_campos - 'criado_em';
       v_aplicados := '{}';
@@ -453,6 +456,16 @@ begin
         end if;
         if v_prop is not null and v_tab <> 'propriedade' and not sync_tem_acesso(p_usuario, v_admin, v_prop) then
           raise exception 'Sem permissão nesta propriedade';
+        end if;
+        -- A visita só recebe animais da propriedade dela.
+        if v_tab = 'visita_animal' and v_atual is null then
+          select propriedade_id into v_outra from animal where id = (v_novo->>'animal_id')::uuid;
+          if not found then
+            raise exception using errcode = 'LX001', message = 'Registro pai ainda não sincronizado';
+          end if;
+          if v_outra is distinct from v_prop then
+            raise exception 'Este animal é de outra propriedade e não pode entrar nesta visita';
+          end if;
         end if;
         if v_tab = 'propriedade' and v_atual is not null and not sync_tem_acesso(p_usuario, v_admin, v_prop) then
           raise exception 'Sem permissão nesta propriedade';
