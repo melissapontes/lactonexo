@@ -16,7 +16,8 @@ async function visitaCom(page: Page, data: string, cmtAE: string) {
   await page.getByLabel('Data da visita').fill(data);
   await page.getByLabel('Data da visita').blur();
   await page.getByRole('button', { name: 'Mimosa', exact: true }).click();
-  await page.getByTestId('tamis').getByRole('radio', { name: 'Negativo' }).click();
+  await page.getByTestId('tamis-AE').getByRole('radio', { name: 'Negativo' }).click();
+  await page.getByRole('button', { name: 'Próximo ›' }).click();
   await page.getByTestId('cmt').getByRole('radio', { name: cmtAE, exact: true }).click();
   await page.getByRole('button', { name: 'Restantes negativos' }).click();
   await expect(page.getByTestId('teto-PD')).toContainText('CMT -');

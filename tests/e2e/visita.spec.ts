@@ -38,18 +38,20 @@ test('visita preenchida sem internet sobrevive a fechar e reabrir o app', async 
   await adicionar(page, 'Nova visita');
   await page.getByRole('button', { name: '064', exact: true }).click();
 
-  // AE: Tamis negativo, CMT N → avança sozinho para AD.
-  await page.getByTestId('tamis').getByRole('radio', { name: 'Negativo' }).click();
+  // Etapa Tamis: um toque por teto.
+  await page.getByTestId('tamis-AE').getByRole('radio', { name: 'Negativo' }).click();
+  await page.getByTestId('tamis-AD').getByRole('radio', { name: 'Positivo' }).click();
+  await page.getByRole('button', { name: 'Próximo ›' }).click();
+  // CMT do AE: N → passa sozinho para o AD.
   await page.getByTestId('cmt').getByRole('radio', { name: 'N', exact: true }).click();
-  await expect(page.getByTestId('teto-AD')).toHaveAttribute('aria-pressed', 'true');
-  // AD: positivo, +++ e tubo 7.
-  await page.getByTestId('tamis').getByRole('radio', { name: 'Positivo' }).click();
+  await expect(page.getByTestId('etapa-AD')).toHaveAttribute('aria-current', 'step');
   await page.getByTestId('cmt').getByRole('radio', { name: '+++', exact: true }).click();
+  // Restantes negativos leva à coleta; tubo 7 no AD.
+  await page.getByRole('button', { name: 'Restantes negativos' }).click();
   await page.getByTestId('teto-AD').click();
   await page.getByLabel('Nº do tubo').fill('7');
   await page.getByRole('button', { name: 'Tubo deste teto' }).click();
   await expect(page.getByTestId('teto-AD')).toContainText('tubo 7');
-  await page.getByRole('button', { name: 'Restantes negativos' }).click();
   await expect(page.getByTestId('teto-PD')).toContainText('CMT -');
   const urlVisita = page.url().replace(/\/animal\/.*/, '');
 

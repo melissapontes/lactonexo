@@ -54,11 +54,128 @@
 .escolha-2 {
   grid-template-columns: 1fr 1fr;
 }
-.escolha-cmt {
+.escolha.escolha-cmt {
   grid-template-columns: repeat(3, 1fr);
 }
 @media (min-width: 720px) {
-  .escolha-cmt {
+  .escolha.escolha-cmt {
     grid-template-columns: repeat(6, 1fr);
   }
+}
+
+/* Exame em etapas: barrinha de progresso tocável, uma etapa por tela, rodapé Voltar/Próximo. */
+.exame-animal {
+  font-size: 1.5rem;
+  margin: 0;
+}
+.etapas {
+  display: flex;
+  gap: 3px;
+}
+.etapa {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0 2px;
+  border: 0;
+  background: none;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.etapa-barra {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--cor-superficie-2);
+}
+.etapa.feita .etapa-barra {
+  background: color-mix(in srgb, var(--cor-marca) 55%, transparent);
+}
+.etapa.alterada .etapa-barra {
+  background: var(--cor-erro);
+}
+.etapa.atual .etapa-barra {
+  background: var(--cor-marca);
+  height: 8px;
+}
+.etapa-rotulo {
+  font-size: 0.64rem;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.etapa.atual .etapa-rotulo {
+  color: var(--cor-marca);
+}
+.etapa-contador {
+  margin: -4px 0 0;
+  font-size: 0.85rem;
+}
+.etapa-titulo {
+  font-size: 1.3rem;
+  margin: 0;
+}
+.exame-passo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.linha-tamis {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.linha-tamis-teto {
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+.escolha-grande .escolha-op {
+  min-height: 84px;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+.exame-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.exame-rodape .botao:not(.botao-pequeno) {
+  min-width: 112px;
+}
+.resumo-tetos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.resumo-teto {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.resumo-teto strong {
+  font-size: 1.2rem;
+}
+.resumo-teto.alterado span:not(.suave) {
+  color: var(--cor-erro);
+  font-weight: 700;
 }

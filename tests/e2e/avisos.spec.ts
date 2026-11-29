@@ -26,6 +26,7 @@ test('revisita marcada para hoje aparece no sino e na tela Avisos, mesmo sem ser
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   });
+  await page.getByTestId('etapa-Conduta').click();
   await page.getByRole('button', { name: 'Registrar conduta' }).click();
   await page.getByRole('combobox', { name: 'Conduta', exact: true }).selectOption('revisita');
   await page.getByLabel('Data da revisita').fill(hoje);
