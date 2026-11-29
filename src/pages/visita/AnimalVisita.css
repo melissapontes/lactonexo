@@ -2,6 +2,7 @@
 .tetos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr; /* os 4 quadrados sempre do mesmo tamanho */
   gap: 10px;
 }
 .teto {
@@ -23,18 +24,18 @@
   border-color: var(--cor-marca);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--cor-marca) 30%, transparent);
 }
-.teto.alterado .teto-valores {
-  color: var(--cor-erro);
+.teto-valores {
+  color: var(--cor-marca);
   font-weight: 700;
 }
 .teto-nome {
-  font-weight: 800;
+  font-weight: 400;
   font-size: 1.25rem;
 }
 .teto-valores {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
+  flex-direction: column;
+  gap: 2px;
   font-size: 1rem;
 }
 .painel-teto {
@@ -148,10 +149,12 @@
   padding: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr; /* os 4 quadrados sempre do mesmo tamanho */
   gap: 10px;
 }
 .resumo-teto {
   width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -163,9 +166,10 @@
 }
 .resumo-teto strong {
   font-size: 1.2rem;
+  font-weight: 400;
 }
-.resumo-teto.alterado span:not(.suave) {
-  color: var(--cor-erro);
+.resumo-teto span:not(.suave) {
+  color: var(--cor-marca);
   font-weight: 700;
 }
 

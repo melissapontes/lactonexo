@@ -189,7 +189,7 @@ export function AnimalVisita() {
               >
                 <span className="teto-nome">{rotuloLinha(e)}</span>
                 <span className="teto-valores">
-                  <span>Tamis (caneca) {e.tamis ? IMPRESSO_TAMIS[e.tamis] : '?'}</span>
+                  <span>Tamis {e.tamis ? IMPRESSO_TAMIS[e.tamis] : '?'}</span>
                   <span>CMT {e.cmt ? IMPRESSO_CMT[e.cmt] : '?'}</span>
                 </span>
                 {tubosDoTeto(e.id).map((t) => (
@@ -240,9 +240,11 @@ export function AnimalVisita() {
               <li key={e.id}>
                 <button type="button" className={`cartao resumo-teto ${alterado(e) ? 'alterado' : ''}`} onClick={() => ir(0)} data-testid={`resumo-${rotuloLinha(e)}`}>
                   <strong>{rotuloLinha(e)}</strong>
-                  <span>Tamis (caneca) {e.tamis ? IMPRESSO_TAMIS[e.tamis] : '?'}</span>
+                  <span>Tamis {e.tamis ? IMPRESSO_TAMIS[e.tamis] : '?'}</span>
                   <span>CMT {e.cmt ? IMPRESSO_CMT[e.cmt] : '?'}</span>
-                  <span className="suave">{tubosDoTeto(e.id).map((t) => `tubo ${t.numero_tubo}`).join(', ') || '—'}</span>
+                  {tubosDoTeto(e.id).length > 0 && (
+                    <span className="suave">{tubosDoTeto(e.id).map((t) => `tubo ${t.numero_tubo}`).join(', ')}</span>
+                  )}
                 </button>
               </li>
             ))}
