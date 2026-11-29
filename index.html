@@ -27,6 +27,32 @@
   <body>
     <div id="root"></div>
     <noscript>O LactoNexo precisa de JavaScript ativado.</noscript>
+    <script>
+      // Rede de segurança: se o app não abrir em 10 s (arquivo que faltou, versão velha presa no cache),
+      // mostra uma tela no visual do app com "Tentar de novo" em vez de deixar a tela branca.
+      // Tentar de novo com internet descarta só a cópia do app guardada no aparelho; os dados (IndexedDB) ficam.
+      setTimeout(function () {
+        var raiz = document.getElementById('root');
+        if (!raiz || raiz.childElementCount > 0) return;
+        raiz.innerHTML =
+          '<main style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;color:#1f2a2e">' +
+          '<img src="/logo.svg" width="64" height="64" alt="" style="border-radius:14px">' +
+          '<h1 style="margin:0;font-size:1.3rem">O app não abriu</h1>' +
+          '<p style="margin:0;color:#5e7479">Seus dados continuam salvos no aparelho.</p>' +
+          '<button id="tentar-de-novo" type="button" style="min-height:48px;width:100%;max-width:360px;border:0;border-radius:12px;background:#185878;color:#fff;font-size:1rem;font-weight:600">Tentar de novo</button>' +
+          '</main>';
+        document.getElementById('tentar-de-novo').onclick = function () {
+          var feito = function () { window.location.replace('/'); };
+          if (!navigator.onLine) return feito();
+          var p = [];
+          try {
+            if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+            if (window.caches) p.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+          } catch (e) {}
+          Promise.all(p).then(feito, feito);
+        };
+      }, 10000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

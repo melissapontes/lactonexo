@@ -93,6 +93,7 @@ export function AnimalVisita() {
   const coletar = async (composto: boolean) => {
     if (!tubo.trim()) return;
     const atual = exames[sel];
+    if (!atual && !composto) return;
     const r = await registrarTubo(id, tubo, composto ? exames.map((e) => e.id) : [atual.id], composto ? 'composto' : 'teto');
     if (r.duplicado) setAvisoTubo(`O tubo ${tubo} já existe nesta visita. Use outro número.`);
     else {
@@ -227,8 +228,12 @@ export function AnimalVisita() {
           </div>
           {avisoTubo && <p className="aviso aviso-alerta" role="alert">{avisoTubo}</p>}
           {compostos.length > 0 && <p className="suave" style={{ margin: 0 }}>Composto: {compostos.map((c) => `tubo ${c.numero_tubo}`).join(', ')}</p>}
-          <p className="rotulo-grupo">Fotos do teto {rotuloLinha(exames[sel])}</p>
-          <FotosDo tabela="exame_teto" id={exames[sel].id} />
+          {exames[sel] && (
+            <>
+              <p className="rotulo-grupo">Fotos do teto {rotuloLinha(exames[sel])}</p>
+              <FotosDo tabela="exame_teto" id={exames[sel].id} />
+            </>
+          )}
         </section>
       )}
 
