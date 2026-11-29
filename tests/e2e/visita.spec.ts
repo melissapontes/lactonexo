@@ -40,23 +40,19 @@ test('visita preenchida sem internet sobrevive a fechar e reabrir o app', async 
   // O título é o nome do animal como foi digitado, sem número de ordem na frente.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('064');
 
-  // Etapa Tamis: um toque por teto.
-  await page.getByTestId('tamis-AE').getByRole('radio', { name: 'Negativo' }).click();
-  await page.getByTestId('tamis-AD').getByRole('radio', { name: 'Positivo' }).click();
-  await page.getByTestId('tamis-PE').getByRole('radio', { name: 'Negativo' }).click();
-  await page.getByTestId('tamis-PD').getByRole('radio', { name: 'Negativo' }).click();
+  // Uma etapa por teto, com Tamis (caneca) e CMT na mesma tela. Não há etapa separada de Tamis.
+  await expect(page.getByTestId('etapa-Tamis')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Teto AE');
   // Não existe atalho para marcar todos de uma vez: cada teto é avaliado um a um.
   await expect(page.getByRole('button', { name: /negativos/i })).toHaveCount(0);
-  // Com os 4 tetos do Tamis marcados, passa sozinho para o CMT do AE.
-  await expect(page.getByTestId('etapa-AE')).toHaveAttribute('aria-current', 'step');
-  // CMT do AE: N → passa sozinho para o AD.
-  await page.getByTestId('cmt').getByRole('radio', { name: 'N', exact: true }).click();
-  await expect(page.getByTestId('etapa-AD')).toHaveAttribute('aria-current', 'step');
-  await page.getByTestId('cmt').getByRole('radio', { name: '+++', exact: true }).click();
-  await expect(page.getByTestId('etapa-PE')).toHaveAttribute('aria-current', 'step');
-  await page.getByTestId('cmt').getByRole('radio', { name: 'N', exact: true }).click();
-  await expect(page.getByTestId('etapa-PD')).toHaveAttribute('aria-current', 'step');
-  await page.getByTestId('cmt').getByRole('radio', { name: 'N', exact: true }).click();
+  const tetos: [string, string, string][] = [['AE', 'Negativo', 'N'], ['AD', 'Positivo', '+++'], ['PE', 'Negativo', 'N'], ['PD', 'Negativo', 'N']];
+  for (const [t, tamis, cmt] of tetos) {
+    await expect(page.getByTestId(`etapa-${t}`)).toHaveAttribute('aria-current', 'step');
+    await page.getByTestId(`tamis-${t}`).getByRole('radio', { name: tamis }).click();
+    // Só o Tamis não basta: continua no mesmo teto até marcar o CMT.
+    await expect(page.getByTestId(`etapa-${t}`)).toHaveAttribute('aria-current', 'step');
+    await page.getByTestId('cmt').getByRole('radio', { name: cmt, exact: true }).click();
+  }
   // O último CMT leva à coleta; tubo 7 no AD.
   await page.getByTestId('teto-AD').click();
   await page.getByLabel('Nº do tubo').fill('7');
