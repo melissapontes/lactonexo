@@ -73,7 +73,7 @@ export function AnimalVisita() {
     e.tipo === 'tamis' ? 'Tamis' : e.tipo === 'cmt' ? rotuloLinha(exames[e.i]) : e.tipo === 'amostras' ? 'Tubos' : e.tipo === 'conduta' ? 'Conduta' : 'Resumo';
   const tituloEtapa = (e: Etapa) =>
     e.tipo === 'tamis'
-      ? 'Tamis'
+      ? 'Tamis (caneca)'
       : e.tipo === 'cmt'
         ? `CMT · ${exames[e.i].posicao ? `Teto ${exames[e.i].posicao} (${NOME_TETO[exames[e.i].posicao!].toLocaleLowerCase('pt-BR')})` : `Teto ${exames[e.i].linha}`}`
         : e.tipo === 'amostras'
@@ -167,7 +167,7 @@ export function AnimalVisita() {
             </>
           )}
           <p className="suave" style={{ margin: 0 }}>
-            Tamis {exames[etapa.i].tamis ? IMPRESSO_TAMIS[exames[etapa.i].tamis!] : '?'}
+            Tamis (caneca) {exames[etapa.i].tamis ? IMPRESSO_TAMIS[exames[etapa.i].tamis!] : '?'}
           </p>
           <Escolha<Cmt>
             rotulo="CMT"
@@ -199,7 +199,7 @@ export function AnimalVisita() {
               >
                 <span className="teto-nome">{rotuloLinha(e)}</span>
                 <span className="teto-valores">
-                  <span>Tamis {e.tamis ? IMPRESSO_TAMIS[e.tamis] : '?'}</span>
+                  <span>Tamis (caneca) {e.tamis ? IMPRESSO_TAMIS[e.tamis] : '?'}</span>
                   <span>CMT {e.cmt ? IMPRESSO_CMT[e.cmt] : '?'}</span>
                 </span>
                 {tubosDoTeto(e.id).map((t) => (
@@ -250,7 +250,7 @@ export function AnimalVisita() {
               <li key={e.id}>
                 <button type="button" className={`cartao resumo-teto ${alterado(e) ? 'alterado' : ''}`} onClick={() => ir(i + 1)} data-testid={`resumo-${rotuloLinha(e)}`}>
                   <strong>{rotuloLinha(e)}</strong>
-                  <span>Tamis {e.tamis ? IMPRESSO_TAMIS[e.tamis] : '?'}</span>
+                  <span>Tamis (caneca) {e.tamis ? IMPRESSO_TAMIS[e.tamis] : '?'}</span>
                   <span>CMT {e.cmt ? IMPRESSO_CMT[e.cmt] : '?'}</span>
                   <span className="suave">{tubosDoTeto(e.id).map((t) => `tubo ${t.numero_tubo}`).join(', ') || '—'}</span>
                 </button>

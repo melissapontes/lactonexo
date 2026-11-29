@@ -170,7 +170,7 @@ function avaliarAnimal(regra: Regra, a: AnimalHist, hoje: string): Sugestao[] {
           visita_id: ultima.visita.id,
           visita_animal_id: ultima.visita_animal_id,
           mensagem: `Revisitar até ${formatarData(quando)}: ${alterados
-            .map((t) => `${t.posicao ?? `teto ${t.linha}`} ${ehClinica(t) ? 'Tamis positivo' : `CMT ${t.cmt}`}`)
+            .map((t) => `${t.posicao ?? `teto ${t.linha}`} ${ehClinica(t) ? 'Tamis (caneca) positivo' : `CMT ${t.cmt}`}`)
             .join(', ')} na visita de ${formatarData(ultima.visita.data)}.`,
           conduta_sugerida: 'revisita',
         });
