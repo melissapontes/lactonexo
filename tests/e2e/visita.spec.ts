@@ -91,3 +91,17 @@ test('laudo de exemplo reproduz as Tabelas 1 a 3', async ({ page }) => {
   await expect(page.getByTestId('tabela-2').getByRole('row', { name: /^\+\+\+\+/ })).toContainText('6,25%');
   await expect(page.getByText('Streptococcus aureus – amostra 10 e 11 (pool)')).toBeVisible();
 });
+
+test('antibiograma pode ser criado sem microrganismo e sem amostra', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Nova propriedade' }).click();
+  await page.getByLabel('Nome da propriedade').fill('Sítio Lab');
+  await page.getByRole('button', { name: 'Salvar propriedade' }).click();
+  await page.getByRole('link', { name: /Sítio Lab/ }).click();
+  await adicionar(page, 'Nova visita');
+  await page.waitForURL(/\/visitas\/[^/]+$/);
+  await page.goto(`${page.url()}/laboratorio`);
+  await page.getByRole('button', { name: 'Novo antibiograma' }).click();
+  await page.getByRole('button', { name: 'Criar antibiograma' }).click();
+  await expect(page.getByText('Sem amostra')).toBeVisible();
+});

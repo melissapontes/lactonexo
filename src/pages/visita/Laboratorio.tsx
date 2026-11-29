@@ -112,10 +112,10 @@ export function Laboratorio() {
               Microrganismo (como sairá no laudo)
               <input
                 defaultValue={ab.rotulo_microrganismo}
-                onBlur={(e) => e.target.value.trim() && e.target.value !== ab.rotulo_microrganismo && void salvar('antibiograma', { id: ab.id, rotulo_microrganismo: e.target.value })}
+                onBlur={(e) => e.target.value.trim() !== ab.rotulo_microrganismo && void salvar('antibiograma', { id: ab.id, rotulo_microrganismo: e.target.value.trim() })}
               />
             </label>
-            <p className="suave" style={{ margin: '6px 0' }}>{rotuloAmostras(ab.tubos)}</p>
+            <p className="suave" style={{ margin: '6px 0' }}>{rotuloAmostras(ab.tubos) || 'Sem amostra'}</p>
             <table className="tabela-resp cartoes">
               <tbody>
                 {ab.resultados.map((r) => (
@@ -160,7 +160,7 @@ export function Laboratorio() {
         {!abs?.length && novoAb === null && <p className="suave vazio">Nenhum antibiograma ainda.</p>}
         {novoAb === null ? null : (
           <div className="cartao form" style={{ marginTop: 12 }}>
-            <p style={{ margin: 0, fontWeight: 600 }}>Tubo(s) do antibiograma (mais de um = pool)</p>
+            <p style={{ margin: 0, fontWeight: 600 }}>Tubo(s) do antibiograma (mais de um = pool), se houver</p>
             <div className="escolha" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))' }}>
               {tubos?.map((t) => (
                 <button
@@ -189,7 +189,6 @@ export function Laboratorio() {
               <button
                 type="button"
                 className="botao botao-primario"
-                disabled={!novoAb.length || !rotuloAb.trim()}
                 onClick={async () => {
                   const abId = await salvar('antibiograma', { visita_id: id, rotulo_microrganismo: rotuloAb.trim() });
                   for (const amostra_id of novoAb) await salvar('antibiograma_amostra', { antibiograma_id: abId, amostra_id });
@@ -202,17 +201,15 @@ export function Laboratorio() {
           </div>
         )}
       </section>
-      {!!tubos?.length && (
-        <Fab
-          rotulo={novoAb === null ? 'Novo antibiograma' : 'Cancelar novo antibiograma'}
-          aberto={novoAb !== null}
-          aoTocar={() => {
-            if (novoAb !== null) return setNovoAb(null);
-            setNovoAb([]);
-            setRotuloAb('');
-          }}
-        />
-      )}
+      <Fab
+        rotulo={novoAb === null ? 'Novo antibiograma' : 'Cancelar novo antibiograma'}
+        aberto={novoAb !== null}
+        aoTocar={() => {
+          if (novoAb !== null) return setNovoAb(null);
+          setNovoAb([]);
+          setRotuloAb('');
+        }}
+      />
     </main>
   );
 }

@@ -169,6 +169,7 @@ export async function antibiogramasDaVisita(visita_id: string) {
 
 /** "amostra 1", "amostra 8 e 9 (pool)", "amostra 1, 2 e 3 (pool)". */
 export function rotuloAmostras(tubos: string[]): string {
-  if (tubos.length <= 1) return `amostra ${tubos[0] ?? ''}`.trim();
+  if (!tubos.length) return '';
+  if (tubos.length === 1) return `amostra ${tubos[0]}`;
   return `amostra ${tubos.slice(0, -1).join(', ')} e ${tubos.at(-1)} (pool)`;
 }

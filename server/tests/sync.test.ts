@@ -123,6 +123,14 @@ d('sync no servidor', () => {
     expect(r2.rejeitadas).toEqual([]);
   });
 
+  it('antibiograma sem microrganismo e sem amostra é aceito', async () => {
+    const { visita } = await exameNovo();
+    const ab = randomUUID();
+    const r = await push(vetA, [op('antibiograma', ab, { visita_id: visita, rotulo_microrganismo: '' }, hlc(30))]);
+    expect(r.rejeitadas).toEqual([]);
+    expect((await db.query('select rotulo_microrganismo from antibiograma where id = $1', [ab])).rows[0].rotulo_microrganismo).toBe('');
+  });
+
   it('vet sem atribuição é recusado e não enxerga a propriedade', async () => {
     const o = op('animal', randomUUID(), { propriedade_id: prop, identificacao: 'X', ativo: true }, hlc(12));
     const r = await push(vetC, [o]);
