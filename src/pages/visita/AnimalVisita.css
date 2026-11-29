@@ -98,9 +98,6 @@
 .etapa.feita .etapa-barra {
   background: color-mix(in srgb, var(--cor-marca) 55%, transparent);
 }
-.etapa.alterada .etapa-barra {
-  background: var(--cor-erro);
-}
 .etapa.atual .etapa-barra {
   background: var(--cor-marca);
   height: 8px;

@@ -113,7 +113,7 @@ export function AnimalVisita() {
           <button
             key={n}
             type="button"
-            className={`etapa ${n === passo ? 'atual' : ''} ${feita(e, n) ? 'feita' : ''} ${e.tipo === 'cmt' && alterado(exames[e.i]) ? 'alterada' : ''}`}
+            className={`etapa ${n === passo ? 'atual' : ''} ${feita(e, n) ? 'feita' : ''}`}
             aria-current={n === passo ? 'step' : undefined}
             aria-label={`Etapa ${n + 1}: ${tituloEtapa(e)}`}
             onClick={() => ir(n)}
