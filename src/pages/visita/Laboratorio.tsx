@@ -98,7 +98,9 @@ export function Laboratorio() {
             Agente que não está na lista
             <input value={novoMicro} onChange={(e) => setNovoMicro(e.target.value)} autoComplete="off" />
           </label>
-          <button type="submit" className="botao">Adicionar à lista</button>
+          <button type="submit" className="botao botao-primario botao-circulo" aria-label="Adicionar à lista" title="Adicionar à lista" disabled={!novoMicro.trim()} style={{ flex: 'none' }}>
+            <span aria-hidden="true">✓</span>
+          </button>
         </form>
       </section>
 

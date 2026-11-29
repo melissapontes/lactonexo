@@ -13,10 +13,8 @@ async function novoAnimal(page: Page, identificacao: string) {
 
 async function visitaCom(page: Page, data: string, cmtAE: string) {
   await adicionar(page, 'Nova visita');
-  await page.getByRole('button', { name: 'Data e instituição' }).click();
   await page.getByLabel('Data da visita').fill(data);
   await page.getByLabel('Data da visita').blur();
-  await page.getByRole('button', { name: 'Adicionar animal à visita' }).click();
   await page.getByRole('button', { name: 'Mimosa', exact: true }).click();
   await page.getByTestId('tamis').getByRole('radio', { name: 'Negativo' }).click();
   await page.getByTestId('cmt').getByRole('radio', { name: cmtAE, exact: true }).click();

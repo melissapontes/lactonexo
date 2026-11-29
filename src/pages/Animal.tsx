@@ -1,3 +1,4 @@
+import { confirmar } from '../components/Confirmar';
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -70,7 +71,7 @@ export function Animal() {
           style={{ alignSelf: 'flex-start' }}
           data-testid="excluir-animal"
           onClick={async () => {
-            if (!window.confirm(`Excluir "${a.identificacao}"? O histórico continua guardado, mas o animal sai da lista.`)) return;
+            if (!(await confirmar(`Excluir "${a.identificacao}"? O histórico continua guardado, mas o animal sai da lista.`, 'Excluir'))) return;
             await excluir('animal', id);
             navegar(`/propriedades/${a.propriedade_id}`);
           }}

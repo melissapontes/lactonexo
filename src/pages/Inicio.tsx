@@ -74,9 +74,14 @@ export function Inicio() {
               </select>
             </label>
           </div>
-          <button type="submit" className="botao botao-primario">
-            Salvar propriedade
-          </button>
+          <div className="acoes-circulo">
+            <button type="submit" className="botao botao-primario botao-circulo" aria-label="Salvar propriedade" title="Salvar propriedade">
+              <span aria-hidden="true">✓</span>
+            </button>
+            <button type="button" className="botao botao-circulo botao-fechar" aria-label="Fechar" title="Fechar" onClick={() => setAbrirForm(false)}>
+              <span aria-hidden="true">✕</span>
+            </button>
+          </div>
         </form>
       )}
 

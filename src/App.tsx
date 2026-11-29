@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AtualizacaoSilenciosa } from './components/AtualizacaoSilenciosa';
 import { BarraStatus } from './components/BarraStatus';
 import { Onboarding } from './components/Onboarding';
+import { DialogoConfirmar } from './components/Confirmar';
 import { pedirPersistencia } from './lib/armazenamento';
 import { iniciarGatilhos } from './sync/motor';
 import { Configuracoes } from './pages/Configuracoes';
@@ -70,6 +71,7 @@ export function App() {
           </>
         )}
       </Onboarding>
+      <DialogoConfirmar />
     </BrowserRouter>
   );
 }

@@ -155,9 +155,10 @@ export function AnimalVisita() {
         <h3 id="t-conduta">Conduta</h3>
         <CondutasDaVisita visitaAnimalId={va} />
         {animal && (
-          <p className="suave" style={{ marginBottom: 0 }}>
-            <Link to={`/animais/${animal.id}`}>Histórico e sugestões de {animal.identificacao}</Link>
-          </p>
+          <Link to={`/animais/${animal.id}`} className="cartao cartao-link" style={{ marginTop: 12 }}>
+            <strong>Histórico e sugestões</strong>
+            <span className="suave">{animal.identificacao}</span>
+          </Link>
         )}
       </section>
 

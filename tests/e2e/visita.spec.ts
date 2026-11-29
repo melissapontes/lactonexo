@@ -36,7 +36,6 @@ test('visita preenchida sem internet sobrevive a fechar e reabrir o app', async 
   // Chega na fazenda: sem sinal.
   await context.setOffline(true);
   await adicionar(page, 'Nova visita');
-  await page.getByRole('button', { name: 'Adicionar animal à visita' }).click();
   await page.getByRole('button', { name: '064', exact: true }).click();
 
   // AE: Tamis negativo, CMT N → avança sozinho para AD.

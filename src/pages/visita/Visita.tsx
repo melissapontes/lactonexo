@@ -11,6 +11,7 @@ import { excluir, salvar } from '../../sync/mutacoes';
 import { useSouDono } from '../../sync/useSouDono';
 import { STATUS_VISITA } from '../Propriedade';
 import { CabecalhoVisita } from './CabecalhoVisita';
+import { confirmar } from '../../components/Confirmar';
 
 /** Lista de animais da visita e inclusão de animais. */
 export function Visita() {
@@ -34,8 +35,7 @@ export function Visita() {
       a.identificacao.localeCompare(b.identificacao, 'pt-BR', { numeric: true }),
     );
   }, [v, linhas]);
-  const [adicionar, setAdicionar] = useState(false);
-  const [dados, setDados] = useState(false);
+  const [novo, setNovo] = useState('');
   const souDono = useSouDono(v?.propriedade_id);
 
   if (!v) return <main className="conteudo">Carregando…</main>;
@@ -45,85 +45,97 @@ export function Visita() {
     navegar(`/visitas/${id}/animal/${va}`);
   }
 
+  const busca = novo.trim().toLocaleLowerCase('pt-BR');
+  const sugeridos = (disponiveis ?? []).filter((a) => !busca || a.identificacao.toLocaleLowerCase('pt-BR').includes(busca)).slice(0, 12);
+
   return (
     <main className="conteudo">
       <CabecalhoVisita visitaId={id} pagina="Animais" />
 
-      <div className="topo-pagina">
-        <label className="campo" style={{ flex: '1 1 200px' }}>
-          Situação
-          <select value={v.status} onChange={(e) => void salvar('visita', { id, status: e.target.value as StatusVisita })}>
-            {Object.entries(STATUS_VISITA).map(([k, r]) => (
-              <option key={k} value={k}>{r}</option>
-            ))}
-          </select>
-        </label>
-        <button type="button" className="botao" onClick={() => setDados((x) => !x)} aria-expanded={dados}>
-          {dados ? 'Fechar dados' : 'Data e instituição'}
-        </button>
-      </div>
-      {dados && (
-        <section className="cartao grade-campos">
+      <section className="secao" aria-labelledby="t-dados">
+        <h2 id="t-dados" className="secao-titulo">Dados da visita</h2>
+        <div className="cartao grade-campos">
           <CampoAuto tabela="visita" id={id} campo="data" valor={v.data} rotulo="Data da visita" tipo="date" obrigatorio />
           <CampoAuto tabela="visita" id={id} campo="instituicao" valor={v.instituicao} rotulo="Instituição / laboratório" />
-        </section>
-      )}
-
-      <ul className="lista-cartoes" aria-label="Animais da visita">
-        {linhas?.map(({ va, animal, exames }) => {
-          const feitos = exames.filter((e) => e.cmt && e.tamis).length;
-          const alerta = exames.some((e) => e.tamis === 'positivo' || (e.cmt && ['++', '+++', '++++'].includes(e.cmt)));
-          return (
-            <li key={va.id} className="cartao">
-              <Link to={`/visitas/${id}/animal/${va.id}`} className="cartao-link">
-                <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <strong>{va.ordem}. {animal?.identificacao}</strong>
-                  <span className={`selo ${alerta ? 'selo-alerta' : ''}`}>{feitos}/{exames.length} tetos</span>
-                </span>
-                <span className="suave">
-                  CMT: {exames.map((e) => `${e.posicao ?? '·'} ${e.cmt ? IMPRESSO_CMT[e.cmt] : '?'}`).join('  ')}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-
-      <Fab rotulo={adicionar ? 'Fechar adicionar animal' : 'Adicionar animal à visita'} aberto={adicionar} aoTocar={() => setAdicionar((x) => !x)} />
-      {adicionar && (
-      <section className="cartao" aria-label="Adicionar animal à visita" id="adicionar-animal">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {disponiveis && disponiveis.length > 0 && (
-              <div className="escolha" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))' }}>
-                {disponiveis.map((a) => (
-                  <button key={a.id} type="button" className="botao escolha-op" onClick={() => void incluir(a.id)}>
-                    {a.identificacao}
-                  </button>
-                ))}
-              </div>
-            )}
-            <form
-              className="form-linha"
-              style={{ alignItems: 'flex-end' }}
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const campo = (e.currentTarget.elements.namedItem('novo') as HTMLInputElement);
-                const identificacao = campo.value.trim();
-                if (!identificacao) return;
-                const existente = await db.animal.where('[propriedade_id+identificacao]').equals([v.propriedade_id, identificacao]).filter((a) => !a.excluido_em).first();
-                const animal_id = existente?.id ?? (await salvar('animal', { propriedade_id: v.propriedade_id, identificacao, categoria: 'Vaca em lactação', ativo: true }));
-                await incluir(animal_id);
-              }}
-            >
-              <label className="campo" style={{ flex: '2 1 160px' }}>
-                Animal novo (identificação)
-                <input name="novo" autoComplete="off" />
-              </label>
-              <button type="submit" className="botao">Cadastrar e incluir</button>
-            </form>
-          </div>
+          <label className="campo">
+            Situação
+            <select value={v.status} onChange={(e) => void salvar('visita', { id, status: e.target.value as StatusVisita })}>
+              {Object.entries(STATUS_VISITA).map(([k, r]) => (
+                <option key={k} value={k}>{r}</option>
+              ))}
+            </select>
+          </label>
+        </div>
       </section>
-      )}
+
+      <section className="secao" aria-labelledby="t-animais">
+        <h2 id="t-animais" className="secao-titulo">
+          Animais examinados {linhas?.length ? <span className="contagem">{linhas.length}</span> : null}
+        </h2>
+
+        <form
+          className="cartao form-incluir"
+          aria-label="Incluir animal na visita"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const identificacao = novo.trim();
+            if (!identificacao) return;
+            const existente = await db.animal.where('[propriedade_id+identificacao]').equals([v.propriedade_id, identificacao]).filter((a) => !a.excluido_em).first();
+            const animal_id = existente?.id ?? (await salvar('animal', { propriedade_id: v.propriedade_id, identificacao, categoria: 'Vaca em lactação', ativo: true }));
+            setNovo('');
+            await incluir(animal_id);
+          }}
+        >
+          <div className="form-incluir-linha">
+            <label className="campo">
+              Incluir animal (número ou nome)
+              <input id="incluir-animal" name="novo" value={novo} onChange={(e) => setNovo(e.target.value)} autoComplete="off" enterKeyHint="go" />
+            </label>
+            <button type="submit" className="botao botao-primario botao-circulo" aria-label="Incluir animal" title="Incluir animal" disabled={!novo.trim()}>
+              <span aria-hidden="true">✓</span>
+            </button>
+          </div>
+          {sugeridos.length > 0 && (
+            <div className="escolha escolha-animais" role="group" aria-label="Animais da propriedade">
+              {sugeridos.map((a) => (
+                <button key={a.id} type="button" className="botao escolha-op" onClick={() => void incluir(a.id)}>
+                  {a.identificacao}
+                </button>
+              ))}
+            </div>
+          )}
+        </form>
+
+        {linhas?.length === 0 && <p className="suave vazio">Nenhum animal ainda.</p>}
+        <ul className="lista-cartoes" aria-label="Animais da visita">
+          {linhas?.map(({ va, animal, exames }) => {
+            const feitos = exames.filter((e) => e.cmt && e.tamis).length;
+            const alerta = exames.some((e) => e.tamis === 'positivo' || (e.cmt && ['++', '+++', '++++'].includes(e.cmt)));
+            return (
+              <li key={va.id} className="cartao">
+                <Link to={`/visitas/${id}/animal/${va.id}`} className="cartao-link">
+                  <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                    <strong>{va.ordem}. {animal?.identificacao}</strong>
+                    <span className={`selo ${alerta ? 'selo-alerta' : ''}`}>{feitos}/{exames.length} tetos</span>
+                  </span>
+                  <span className="suave">
+                    CMT: {exames.map((e) => `${e.posicao ?? '·'} ${e.cmt ? IMPRESSO_CMT[e.cmt] : '?'}`).join('  ')}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <Fab
+        rotulo="Incluir animal"
+        aoTocar={() => {
+          const campo = document.getElementById('incluir-animal');
+          campo?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          campo?.focus({ preventScroll: true });
+        }}
+      />
       {souDono && (
         <button
           type="button"
@@ -131,7 +143,7 @@ export function Visita() {
           style={{ alignSelf: 'flex-start' }}
           data-testid="excluir-visita"
           onClick={async () => {
-            if (!window.confirm('Excluir esta visita? Ela sai da lista e do histórico da propriedade.')) return;
+            if (!(await confirmar('Excluir esta visita? Ela sai da lista e do histórico da propriedade.', 'Excluir'))) return;
             await excluir('visita', id);
             navegar(`/propriedades/${v.propriedade_id}`);
           }}

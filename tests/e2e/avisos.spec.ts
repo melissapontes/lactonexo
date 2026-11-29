@@ -19,7 +19,6 @@ test('revisita marcada para hoje aparece no sino e na tela Avisos, mesmo sem ser
   await page.getByRole('link', { name: /Sítio Avisos/ }).click();
   await novoAnimal(page, 'Estrela');
   await adicionar(page, 'Nova visita');
-  await page.getByRole('button', { name: 'Adicionar animal à visita' }).click();
   await page.getByRole('button', { name: 'Estrela', exact: true }).click();
 
   await expect(page.getByTestId('avisos')).toHaveAccessibleName('Avisos');
