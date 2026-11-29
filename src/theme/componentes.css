@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 6px;
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 1.1rem;
 }
 .campo input,
 .campo select,
@@ -17,6 +17,8 @@
   background: var(--cor-fundo);
   padding: 0 12px;
   font-weight: 400;
+  /* O texto digitado fica do tamanho de antes; só o rótulo cresceu. */
+  font-size: max(16px, 0.95rem);
   width: 100%;
 }
 .form {
