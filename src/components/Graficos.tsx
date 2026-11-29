@@ -22,7 +22,7 @@ export function GraficoCmt({ titulo, pontos }: { titulo: string; pontos: { data:
   const y = (c: Cmt) => m.t + h - (GRAUS_CMT.indexOf(c) * h) / (GRAUS_CMT.length - 1);
   const validos = pontos.map((p, i) => ({ ...p, i })).filter((p) => p.cmt);
   const caminho = validos.map((p, k) => `${k ? 'L' : 'M'}${x(p.i)},${y(p.cmt!)}`).join(' ');
-  const descricao = pontos.map((p) => `${formatarData(p.data)}: CMT ${p.cmt ?? 'não informado'}${p.tamis === 'positivo' ? ', Tamis positivo' : ''}`).join('; ');
+  const descricao = pontos.map((p) => `${formatarData(p.data)}: CMT ${p.cmt ?? 'não informado'}${p.tamis === 'positivo' ? ', Tamis (caneca) positivo' : ''}`).join('; ');
   const sel = ativo != null ? pontos[ativo] : null;
 
   return (
@@ -70,7 +70,7 @@ export function GraficoCmt({ titulo, pontos }: { titulo: string; pontos: { data:
       </svg>
       <p className="suave" style={{ margin: 0, fontSize: '0.85rem', minHeight: '1.3em' }} aria-live="polite">
         {sel
-          ? `${formatarData(sel.data)}: CMT ${sel.cmt ? IMPRESSO_CMT[sel.cmt] : '?'}${sel.tamis === 'positivo' ? ' · Tamis +' : ''}`
+          ? `${formatarData(sel.data)}: CMT ${sel.cmt ? IMPRESSO_CMT[sel.cmt] : '?'}${sel.tamis === 'positivo' ? ' · Tamis (caneca) +' : ''}`
           : pontos.length
             ? `Última: CMT ${pontos.at(-1)!.cmt ? IMPRESSO_CMT[pontos.at(-1)!.cmt!] : '?'}`
             : ''}

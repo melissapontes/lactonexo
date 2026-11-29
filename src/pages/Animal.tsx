@@ -101,7 +101,7 @@ function Historico({ h }: { h: AnimalHist }) {
       <section className="cartao" aria-labelledby="t-evolucao">
         <h2 id="t-evolucao">Evolução do CMT por teto</h2>
         <p className="suave" style={{ marginTop: 4 }}>
-          {ent.length} {ent.length === 1 ? 'visita' : 'visitas'}. Ponto vermelho maior = Tamis positivo.
+          {ent.length} {ent.length === 1 ? 'visita' : 'visitas'}. Ponto vermelho maior = Tamis (caneca) positivo.
         </p>
         <div className="multiplos" data-testid="evolucao-cmt">
           {TETOS.map((t) => (
