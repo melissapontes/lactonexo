@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import { APP } from '../config/app';
 import { Logo } from './Logo';
+import { registrarErro } from '../lib/relatoErros';
 
 /**
  * Tela inteira no visual do app (logo, botões da marca). Usada no carregamento e quando algo quebra,
@@ -30,7 +31,7 @@ export async function recarregarLimpo(irParaInicio = false) {
   else window.location.reload();
 }
 
-export function TelaErro({ detalhe }: { detalhe?: string }) {
+export function TelaErro() {
   return (
     <TelaAviso titulo="Algo deu errado nesta tela">
       <p className="suave" style={{ margin: 0 }}>Seus dados continuam salvos no aparelho.</p>
@@ -42,11 +43,6 @@ export function TelaErro({ detalhe }: { detalhe?: string }) {
           Ir para o início
         </button>
       </div>
-      {detalhe && (
-        <p className="suave" style={{ fontSize: '0.75rem', margin: '8px 0 0', wordBreak: 'break-word' }}>
-          {detalhe}
-        </p>
-      )}
     </TelaAviso>
   );
 }
@@ -57,11 +53,12 @@ export class LimiteErro extends Component<{ children: ReactNode }, { erro: Error
   static getDerivedStateFromError(erro: Error) {
     return { erro };
   }
-  componentDidCatch(erro: Error) {
-    console.error('[LactoNexo] erro na tela', erro);
+  componentDidCatch(erro: Error, info: { componentStack?: string | null }) {
+    // O detalhe técnico nunca aparece na tela: vai para o relato de erros (src/lib/relatoErros.ts).
+    registrarErro(erro, info.componentStack ?? undefined);
   }
   render() {
-    if (this.state.erro) return <TelaErro detalhe={`${this.state.erro.name}: ${this.state.erro.message}`} />;
+    if (this.state.erro) return <TelaErro />;
     return this.props.children;
   }
 }

@@ -786,6 +786,36 @@ begin
   return exists (select 1 from foto f where f.id = v_id and sync_tem_acesso(auth.uid(), v_admin, f.propriedade_id));
 end $$;
 
+-- ---------- Relato de erros do app (diagnóstico; o usuário nunca vê) ----------
+
+-- Quando uma tela do app quebra, o app guarda o erro e manda para cá na próxima vez que tiver sinal.
+-- Para ver: select * from erro_app order by criado_em desc limit 50;
+create table if not exists erro_app (
+  id bigserial primary key,
+  usuario_id uuid,
+  criado_em timestamptz not null default now(),
+  ocorrido_em timestamptz,
+  onde text,
+  erro text,
+  pilha text,
+  navegador text,
+  versao text
+);
+
+create or replace function app_registrar_erro(p jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return; end if;
+  -- Limite simples para não encher a tabela: 100 relatos por usuário por dia.
+  if (select count(*) from erro_app where usuario_id = auth.uid() and criado_em > now() - interval '1 day') >= 100 then return; end if;
+  insert into erro_app (usuario_id, ocorrido_em, onde, erro, pilha, navegador, versao)
+  values (
+    auth.uid(),
+    case when (p->>'quando') ~ '^\d{4}-\d{2}-\d{2}T' then (p->>'quando')::timestamptz end,
+    left(p->>'onde', 500), left(p->>'erro', 2000), left(p->>'pilha', 8000), left(p->>'navegador', 500), left(p->>'versao', 50)
+  );
+end $$;
+
 -- ---------- Permissões: só as funções do app ficam expostas ----------
 
 do $$
@@ -796,10 +826,11 @@ begin
     execute format('revoke all on table public.%I from anon, authenticated', t.tablename);
   end loop;
   execute 'revoke all on sequence public.sync_seq from anon, authenticated';
+  execute 'revoke all on sequence public.erro_app_id_seq from anon, authenticated';
   for f in
     select p.oid::regprocedure as assinatura from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind = 'f'
-      and p.proname not in ('app_perfil', 'app_sync_push', 'app_sync_pull', 'app_equipe', 'app_adicionar_membro', 'app_remover_membro')
+      and p.proname not in ('app_perfil', 'app_sync_push', 'app_sync_pull', 'app_equipe', 'app_adicionar_membro', 'app_remover_membro', 'app_registrar_erro')
   loop
     execute format('revoke execute on function %s from public, anon, authenticated', f.assinatura);
   end loop;
@@ -819,6 +850,8 @@ revoke execute on function app_remover_membro(uuid, uuid) from public, anon;
 grant execute on function app_equipe(uuid) to authenticated;
 grant execute on function app_adicionar_membro(uuid, text) to authenticated;
 grant execute on function app_remover_membro(uuid, uuid) to authenticated;
+revoke execute on function app_registrar_erro(jsonb) from public, anon;
+grant execute on function app_registrar_erro(jsonb) to authenticated;
 
 -- ---------- Fotos no Storage ----------
 

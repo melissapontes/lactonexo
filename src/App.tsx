@@ -28,6 +28,7 @@ import { transporteSupabase } from './sync/supabase';
 import { configurarTransporte } from './sync/transporte';
 import { sincronizar } from './sync/motor';
 import { useSessao } from './sync/useSessao';
+import { enviarErros, registrarErro } from './lib/relatoErros';
 
 export function App() {
   const sessao = useSessao();
@@ -41,6 +42,11 @@ export function App() {
     // Com servidor configurado, sincroniza só com sessão; sem servidor, o app funciona só no aparelho.
     configurarTransporte(sessao ? (MODO_SERVIDOR === 'api' ? transporteHttp : MODO_SERVIDOR === 'supabase' ? transporteSupabase : null) : null);
     if (TEM_SERVIDOR && sessao) void sincronizar();
+    if (MODO_SERVIDOR !== 'supabase' || !sessao) return;
+    void enviarErros();
+    const aoVoltarSinal = () => void enviarErros();
+    window.addEventListener('online', aoVoltarSinal);
+    return () => window.removeEventListener('online', aoVoltarSinal);
   }, [sessao]);
 
   if (TEM_SERVIDOR && sessao === undefined) return <Carregando />;
@@ -83,7 +89,10 @@ export function App() {
 function Carregando() {
   const [demorou, setDemorou] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setDemorou(true), 8000);
+    const t = setTimeout(() => {
+      setDemorou(true);
+      registrarErro(new Error('Sessão não carregou em 8 s (banco do aparelho não respondeu)'));
+    }, 8000);
     return () => clearTimeout(t);
   }, []);
   return (

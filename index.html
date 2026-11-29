@@ -31,9 +31,21 @@
       // Rede de segurança: se o app não abrir em 10 s (arquivo que faltou, versão velha presa no cache),
       // mostra uma tela no visual do app com "Tentar de novo" em vez de deixar a tela branca.
       // Tentar de novo com internet descarta só a cópia do app guardada no aparelho; os dados (IndexedDB) ficam.
+      window.addEventListener('error', function (ev) {
+        if (!window.__erroInicio) window.__erroInicio = ev.error ? String(ev.error.stack || ev.error) : ev.target && ev.target.src ? 'falhou ao carregar ' + ev.target.src : String(ev.message);
+      }, true);
+      window.addEventListener('unhandledrejection', function (ev) {
+        if (!window.__erroInicio) window.__erroInicio = String((ev.reason && ev.reason.stack) || ev.reason);
+      });
       setTimeout(function () {
         var raiz = document.getElementById('root');
         if (!raiz || raiz.childElementCount > 0) return;
+        // Guarda o ocorrido para o relato de erros (src/lib/relatoErros.ts), enviado quando o app voltar a abrir.
+        try {
+          var l = JSON.parse(localStorage.getItem('lactonexo:erros') || '[]');
+          l.push({ quando: new Date().toISOString(), onde: location.pathname, erro: 'App não abriu em 10 s' + (window.__erroInicio ? ': ' + window.__erroInicio : ''), navegador: navigator.userAgent, versao: '?' });
+          localStorage.setItem('lactonexo:erros', JSON.stringify(l.slice(-20)));
+        } catch (e) {}
         raiz.innerHTML =
           '<main style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;color:#1f2a2e">' +
           '<img src="/logo.svg" width="64" height="64" alt="" style="border-radius:14px">' +
