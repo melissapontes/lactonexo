@@ -68,7 +68,6 @@ export function AnimalVisita() {
   const ultimo = etapas.length - 1;
   const etapa = etapas[Math.min(passo, ultimo)];
   const ir = (n: number) => setPasso(Math.max(0, Math.min(ultimo, n)));
-  const passoAmostras = etapas.findIndex((e) => e.tipo === 'amostras');
 
   const rotuloEtapa = (e: Etapa) =>
     e.tipo === 'tamis' ? 'Tamis' : e.tipo === 'cmt' ? rotuloLinha(exames[e.i]) : e.tipo === 'amostras' ? 'Tubos' : e.tipo === 'conduta' ? 'Conduta' : 'Resumo';
@@ -84,11 +83,6 @@ export function AnimalVisita() {
             : 'Resumo';
   const feita = (e: Etapa, n: number) =>
     e.tipo === 'tamis' ? exames.every((x) => x.tamis) : e.tipo === 'cmt' ? !!exames[e.i].cmt : e.tipo === 'conduta' ? !!condutas?.length || passo > n : passo > n;
-
-  const tudoNegativo = async () => {
-    for (const e of exames) await salvar('exame_teto', { id: e.id, tamis: e.tamis ?? 'negativo', cmt: e.cmt ?? 'N' });
-    ir(passoAmostras);
-  };
 
   const coletar = async (composto: boolean) => {
     if (!tubo.trim()) return;
@@ -282,12 +276,6 @@ export function AnimalVisita() {
             </span>
           </div>
         </section>
-      )}
-
-      {(etapa.tipo === 'tamis' || etapa.tipo === 'cmt') && (
-        <button type="button" className="botao botao-pequeno" style={{ alignSelf: 'flex-end' }} onClick={() => void tudoNegativo()}>
-          Restantes negativos
-        </button>
       )}
 
       {etapa.tipo !== 'resumo' && (
