@@ -1,27 +1,37 @@
 import { expect, test } from '@playwright/test';
 
 test('erro numa tela mostra a tela de erro do app, não uma tela branca', async ({ page }) => {
+  // Com a marca "quebrar" ativa, a tela da visita lança erro ao trocar o título da página.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('e2e:quebrar') !== '1') return;
+    Object.defineProperty(document, 'title', {
+      configurable: true,
+      get: () => '',
+      set: () => {
+        if (location.pathname.startsWith('/visitas/')) throw new Error('erro de teste');
+      },
+    });
+  });
   await page.goto('/');
-  await expect(page.getByText('Propriedades')).toBeVisible();
-  // Visita com data inválida faz a tela da visita quebrar ao desenhar.
-  await page.evaluate(
-    () =>
-      new Promise<void>((res) => {
-        const r = indexedDB.open('lactonexo');
-        r.onsuccess = () => {
-          const tx = r.result.transaction('visita', 'readwrite');
-          tx.objectStore('visita').put({ id: 'quebrada', propriedade_id: 'p', data: { x: 1 }, atualizado_em: 'x' });
-          tx.oncomplete = () => {
-            r.result.close();
-            res();
-          };
-        };
-      }),
-  );
-  await page.goto('/visitas/quebrada');
+  await page.getByRole('button', { name: 'Nova propriedade' }).click();
+  await page.getByLabel('Nome da propriedade').fill('Sítio Erro');
+  await page.getByRole('button', { name: 'Salvar propriedade' }).click();
+  await page.getByRole('link', { name: /Sítio Erro/ }).click();
+  await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Nova visita' }).click();
+  await expect(page).toHaveURL(/\/visitas\//);
+
+  await page.evaluate(() => sessionStorage.setItem('e2e:quebrar', '1'));
+  await page.reload();
   await expect(page.getByTestId('erro-app')).toContainText('Algo deu errado nesta tela');
+  // Nenhum detalhe técnico na tela.
+  await expect(page.getByTestId('erro-app')).not.toContainText('erro de teste');
+  // O erro fica guardado para o relato.
+  expect(await page.evaluate(() => localStorage.getItem('lactonexo:erros'))).toContain('erro de teste');
+
+  await page.evaluate(() => sessionStorage.removeItem('e2e:quebrar'));
   await page.getByRole('button', { name: 'Ir para o início' }).click();
-  await expect(page.getByText('Propriedades')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Sítio Erro/ })).toBeVisible();
 });
 
 test('se o app não carregar, aparece "O app não abriu" com Tentar de novo', async ({ page }) => {
