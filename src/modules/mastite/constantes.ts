@@ -10,6 +10,8 @@ export const NOME_TETO: Record<Teto, string> = {
 };
 
 export const GRAUS_CMT: Cmt[] = ['N', 'T', '+', '++', '+++', '++++'];
+/** Opções do CMT no exame: negativo (−) e as cruzes de 1 a 4. "T" fica só para registros antigos. */
+export const GRAUS_CMT_EXAME: Cmt[] = ['N', '+', '++', '+++', '++++'];
 
 /** Rótulos como na Tabela 2 do laudo. */
 export const ROTULO_CMT_TABELA: Record<Cmt, string> = {
