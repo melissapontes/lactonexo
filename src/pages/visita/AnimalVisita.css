@@ -127,23 +127,10 @@
   flex-direction: column;
   gap: 12px;
 }
-.linha-tamis {
-  display: grid;
-  grid-template-columns: 48px 1fr;
-  align-items: center;
-  gap: 10px;
-}
-.linha-tamis-teto {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
+.escolha-tamis .escolha-op {
+  min-height: 64px;
+  font-size: 1.25rem;
   font-weight: 800;
-  font-size: 1.2rem;
-}
-.linha-tamis-teto small {
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--cor-texto-suave);
 }
 .escolha-grande .escolha-op {
   min-height: 84px;
