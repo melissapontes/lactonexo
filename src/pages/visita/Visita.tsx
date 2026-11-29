@@ -115,7 +115,7 @@ export function Visita() {
               <li key={va.id} className="cartao">
                 <Link to={`/visitas/${id}/animal/${va.id}`} className="cartao-link">
                   <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                    <strong>{va.ordem}. {animal?.identificacao}</strong>
+                    <strong>{animal?.identificacao}</strong>
                     <span className={`selo ${alerta ? 'selo-alerta' : ''}`}>{feitos}/{exames.length} tetos</span>
                   </span>
                   <span className="suave">

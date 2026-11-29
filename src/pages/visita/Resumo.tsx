@@ -73,9 +73,7 @@ export function Resumo() {
         <div className="laudo-animais">
           {l.animais.map((a) => (
             <article key={a.ordem} className="cartao laudo-animal" aria-label={`Animal ${a.identificacao}`}>
-              <h3>
-                <span className="suave">{a.ordem}</span> {a.identificacao}
-              </h3>
+              <h3>{a.identificacao}</h3>
               <table className="tabela-laudo">
                 <thead>
                   <tr>

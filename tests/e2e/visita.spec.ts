@@ -37,6 +37,8 @@ test('visita preenchida sem internet sobrevive a fechar e reabrir o app', async 
   await context.setOffline(true);
   await adicionar(page, 'Nova visita');
   await page.getByRole('button', { name: '064', exact: true }).click();
+  // O título é o nome do animal como foi digitado, sem número de ordem na frente.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('064');
 
   // Etapa Tamis: um toque por teto.
   await page.getByTestId('tamis-AE').getByRole('radio', { name: 'Negativo' }).click();
