@@ -40,20 +40,24 @@ test('visita preenchida sem internet sobrevive a fechar e reabrir o app', async 
   // O título é o nome do animal como foi digitado, sem número de ordem na frente.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('064');
 
-  // Uma etapa por teto, com Tamis (caneca) e CMT na mesma tela. Não há etapa separada de Tamis.
-  await expect(page.getByTestId('etapa-Tamis')).toHaveCount(0);
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Teto AE');
+  // Primeiro o Tamis (caneca) dos 4 tetos numa tela; depois o CMT dos 4 tetos em outra.
+  // A barra mostra só as etapas, sem os tetos.
+  await expect(page.getByTestId('etapa-AE')).toHaveCount(0);
+  await expect(page.getByTestId('etapa-Tamis')).toHaveAttribute('aria-current', 'step');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Tamis (caneca)');
   // Não existe atalho para marcar todos de uma vez: cada teto é avaliado um a um.
   await expect(page.getByRole('button', { name: /negativos/i })).toHaveCount(0);
-  const tetos: [string, string, string][] = [['AE', 'Negativo', 'N'], ['AD', 'Positivo', '+++'], ['PE', 'Negativo', 'N'], ['PD', 'Negativo', 'N']];
-  for (const [t, tamis, cmt] of tetos) {
-    await expect(page.getByTestId(`etapa-${t}`)).toHaveAttribute('aria-current', 'step');
-    await page.getByTestId(`tamis-${t}`).getByRole('radio', { name: tamis }).click();
-    await page.getByTestId('cmt').getByRole('radio', { name: cmt, exact: true }).click();
-    // Não avança sozinho: o vet decide quando ir para a próxima etapa.
-    await expect(page.getByTestId(`etapa-${t}`)).toHaveAttribute('aria-current', 'step');
-    await page.getByRole('button', { name: 'Próximo ›' }).click();
-  }
+  const tetos: [string, string, string][] = [['AE', 'Negativo', '−'], ['AD', 'Positivo', '+++'], ['PE', 'Negativo', '−'], ['PD', 'Negativo', '−']];
+  for (const [t, tamis] of tetos) await page.getByTestId(`tamis-${t}`).getByRole('radio', { name: tamis }).click();
+  // Não avança sozinho: o vet decide quando ir para a próxima etapa.
+  await expect(page.getByTestId('etapa-Tamis')).toHaveAttribute('aria-current', 'step');
+  await page.getByRole('button', { name: 'Próximo ›' }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('CMT');
+  // CMT: negativo é o sinal de menos e depois as cruzes de 1 a 4 (sem "T").
+  await expect(page.getByTestId('cmt-AE').getByRole('radio')).toHaveText(['−', '+', '++', '+++', '++++']);
+  for (const [t, , cmt] of tetos) await page.getByTestId(`cmt-${t}`).getByRole('radio', { name: cmt, exact: true }).click();
+  await expect(page.getByTestId('etapa-CMT')).toHaveAttribute('aria-current', 'step');
+  await page.getByRole('button', { name: 'Próximo ›' }).click();
   // Depois do PD, Próximo leva à coleta; tubo 7 no AD.
   await page.getByTestId('teto-AD').click();
   await page.getByLabel('Nº do tubo').fill('7');

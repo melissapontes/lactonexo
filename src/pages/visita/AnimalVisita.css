@@ -103,8 +103,7 @@
   height: 8px;
 }
 .etapa-rotulo {
-  font-size: 0.64rem;
-  letter-spacing: -0.01em;
+  font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -113,10 +112,6 @@
 }
 .etapa.atual .etapa-rotulo {
   color: var(--cor-marca);
-}
-.etapa-contador {
-  margin: -4px 0 0;
-  font-size: 0.85rem;
 }
 .etapa-titulo {
   font-size: 1.3rem;
@@ -172,4 +167,27 @@
 .resumo-teto.alterado span:not(.suave) {
   color: var(--cor-erro);
   font-weight: 700;
+}
+
+/* Tamis (caneca) e CMT: os tetos um embaixo do outro, na mesma tela. */
+.linha-teto {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.linha-teto-nome {
+  margin: 0;
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+.escolha.escolha-cmt-linha {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.escolha-cmt-linha .escolha-op {
+  min-height: 60px;
+  padding: 0 2px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
 }

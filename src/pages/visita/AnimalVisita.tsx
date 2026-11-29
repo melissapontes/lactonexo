@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import type { Cmt, ExameTeto, Tamis, Teto } from '../../db/tipos';
 import { Escolha } from '../../components/Campos';
-import { GRAUS_CMT, IMPRESSO_CMT, IMPRESSO_TAMIS, NOME_TETO, TETOS } from '../../modules/mastite/constantes';
+import { GRAUS_CMT_EXAME, IMPRESSO_CMT, IMPRESSO_TAMIS, NOME_TETO, TETOS } from '../../modules/mastite/constantes';
 import { registrarTubo } from '../../modules/mastite/dados';
 import { salvar } from '../../sync/mutacoes';
 import { FotosDo } from '../../components/Fotos';
@@ -16,11 +16,21 @@ import './AnimalVisita.css';
 const rotuloLinha = (e: ExameTeto) => e.posicao ?? `Teto ${e.linha}`;
 const alterado = (e: ExameTeto) => e.tamis === 'positivo' || (!!e.cmt && ['++', '+++', '++++'].includes(e.cmt));
 
-type Etapa = { tipo: 'teto'; i: number } | { tipo: 'amostras' } | { tipo: 'conduta' } | { tipo: 'resumo' };
+type Etapa = 'tamis' | 'cmt' | 'amostras' | 'conduta' | 'resumo';
+const ETAPAS: Etapa[] = ['tamis', 'cmt', 'amostras', 'conduta', 'resumo'];
+const ROTULO_ETAPA: Record<Etapa, string> = { tamis: 'Tamis', cmt: 'CMT', amostras: 'Tubos', conduta: 'Conduta', resumo: 'Resumo' };
+const TITULO_ETAPA: Record<Etapa, string> = {
+  tamis: 'Tamis (caneca)',
+  cmt: 'CMT',
+  amostras: 'Coleta de amostra e fotos',
+  conduta: 'Conduta',
+  resumo: 'Resumo',
+};
 
 /**
  * Exame do animal em etapas, uma por tela, com botões grandes para usar com uma mão:
- * cada teto (Tamis (caneca) e CMT na mesma tela) → amostras e fotos → conduta → resumo com ✓.
+ * Tamis (caneca) de todos os tetos → CMT de todos os tetos → amostras e fotos → conduta → resumo com ✓.
+ * Cada teto é marcado um a um (sem atalho para marcar vários de uma vez).
  * A barrinha no topo mostra a etapa e leva a qualquer uma. Cada toque é salvo na hora (funciona sem internet).
  */
 export function AnimalVisita() {
@@ -64,23 +74,17 @@ export function AnimalVisita() {
 
   if (!exames || !visitaAnimal) return <main className="conteudo">Carregando…</main>;
 
-  const etapas: Etapa[] = [...exames.map((_, i) => ({ tipo: 'teto' as const, i })), { tipo: 'amostras' }, { tipo: 'conduta' }, { tipo: 'resumo' }];
-  const ultimo = etapas.length - 1;
-  const etapa = etapas[Math.min(passo, ultimo)];
+  const ultimo = ETAPAS.length - 1;
+  const etapa = ETAPAS[Math.min(passo, ultimo)];
   const ir = (n: number) => setPasso(Math.max(0, Math.min(ultimo, n)));
-
-  const rotuloEtapa = (e: Etapa) =>
-    e.tipo === 'teto' ? rotuloLinha(exames[e.i]) : e.tipo === 'amostras' ? 'Tubos' : e.tipo === 'conduta' ? 'Conduta' : 'Resumo';
-  const tituloEtapa = (e: Etapa) =>
-    e.tipo === 'teto'
-        ? `${exames[e.i].posicao ? `Teto ${exames[e.i].posicao}` : `Teto ${exames[e.i].linha}`}`
-        : e.tipo === 'amostras'
-          ? 'Coleta de amostra e fotos'
-          : e.tipo === 'conduta'
-            ? 'Conduta'
-            : 'Resumo';
   const feita = (e: Etapa, n: number) =>
-    e.tipo === 'teto' ? !!exames[e.i].tamis && !!exames[e.i].cmt : e.tipo === 'conduta' ? !!condutas?.length || passo > n : passo > n;
+    e === 'tamis'
+      ? exames.length > 0 && exames.every((x) => !!x.tamis)
+      : e === 'cmt'
+        ? exames.length > 0 && exames.every((x) => !!x.cmt)
+        : e === 'conduta'
+          ? !!condutas?.length || passo > n
+          : passo > n;
 
   const coletar = async (composto: boolean) => {
     if (!tubo.trim()) return;
@@ -107,70 +111,70 @@ export function AnimalVisita() {
       </h1>
 
       <nav className="etapas" aria-label="Etapas do exame">
-        {etapas.map((e, n) => (
+        {ETAPAS.map((e, n) => (
           <button
-            key={n}
+            key={e}
             type="button"
-            className={`etapa ${n === passo ? 'atual' : ''} ${feita(e, n) ? 'feita' : ''}`}
+            className={`etapa ${n === passo ? 'atual' : ''} ${n !== passo && feita(e, n) ? 'feita' : ''}`}
             aria-current={n === passo ? 'step' : undefined}
-            aria-label={`Etapa ${n + 1}: ${tituloEtapa(e)}`}
+            aria-label={`Etapa ${n + 1}: ${TITULO_ETAPA[e]}`}
             onClick={() => ir(n)}
-            data-testid={`etapa-${rotuloEtapa(e)}`}
-            data-valor={e.tipo === 'teto' ? (exames[e.i].cmt ?? '') : undefined}
+            data-testid={`etapa-${ROTULO_ETAPA[e]}`}
           >
             <span className="etapa-barra" aria-hidden="true" />
-            <span className="etapa-rotulo" aria-hidden="true">{rotuloEtapa(e)}</span>
+            <span className="etapa-rotulo" aria-hidden="true">{ROTULO_ETAPA[e]}</span>
           </button>
         ))}
       </nav>
-      <p className="etapa-contador suave">
-        Etapa {passo + 1} de {etapas.length}
-      </p>
-      <h2 className="etapa-titulo">{tituloEtapa(etapa)}</h2>
+      <h2 className="etapa-titulo">{TITULO_ETAPA[etapa]}</h2>
 
-      {etapa.tipo === 'teto' && (() => {
-        const e = exames[etapa.i];
-        return (
-          <section className="exame-passo" aria-label={`Teto ${rotuloLinha(e)}`}>
-            {semRotulo && (
-              <>
-                <p className="rotulo-grupo">Posição do teto</p>
+      {etapa === 'tamis' && (
+        <section className="exame-passo" aria-label="Tamis (caneca)">
+          {exames.map((e) => (
+            <div key={e.id} className="linha-teto" data-testid={`linha-${rotuloLinha(e)}`}>
+              <p className="linha-teto-nome">Teto {rotuloLinha(e)}</p>
+              {semRotulo && (
                 <Escolha<Teto>
-                  rotulo="Posição do teto"
+                  rotulo={`Posição do teto ${e.linha}`}
                   opcoes={TETOS}
                   valor={e.posicao}
                   aoEscolher={(posicao) => void salvar('exame_teto', { id: e.id, posicao })}
                 />
-              </>
-            )}
-            <p className="rotulo-grupo">Tamis (caneca)</p>
-            <Escolha<Tamis>
-              rotulo={`Tamis (caneca) ${rotuloLinha(e)}`}
-              opcoes={['negativo', 'positivo']}
-              valor={e.tamis}
-              rotuloOpcao={(o) => (o === 'negativo' ? 'Negativo' : 'Positivo')}
-              aoEscolher={async (tamis) => {
-                await salvar('exame_teto', { id: e.id, tamis });
-              }}
-              classe="escolha-2 escolha-tamis"
-              testid={`tamis-${rotuloLinha(e)}`}
-            />
-            <p className="rotulo-grupo">CMT</p>
-            <Escolha<Cmt>
-              rotulo="CMT"
-              opcoes={GRAUS_CMT}
-              valor={e.cmt}
-              aoEscolher={async (cmt) => {
-                await salvar('exame_teto', { id: e.id, cmt });
-              }}
-              classe="escolha-cmt escolha-grande"
-              testid="cmt"
-            />
-          </section>
-        );
-      })()}
+              )}
+              <Escolha<Tamis>
+                rotulo={`Tamis (caneca) ${rotuloLinha(e)}`}
+                opcoes={['negativo', 'positivo']}
+                valor={e.tamis}
+                rotuloOpcao={(o) => (o === 'negativo' ? 'Negativo' : 'Positivo')}
+                aoEscolher={(tamis) => void salvar('exame_teto', { id: e.id, tamis })}
+                classe="escolha-2 escolha-tamis"
+                testid={`tamis-${rotuloLinha(e)}`}
+              />
+            </div>
+          ))}
+        </section>
+      )}
 
-      {etapa.tipo === 'amostras' && (
+      {etapa === 'cmt' && (
+        <section className="exame-passo" aria-label="CMT">
+          {exames.map((e) => (
+            <div key={e.id} className="linha-teto">
+              <p className="linha-teto-nome">Teto {rotuloLinha(e)}</p>
+              <Escolha<Cmt>
+                rotulo={`CMT ${rotuloLinha(e)}`}
+                opcoes={GRAUS_CMT_EXAME}
+                rotuloOpcao={(o) => (o === 'N' ? '−' : o)}
+                valor={e.cmt}
+                aoEscolher={(cmt) => void salvar('exame_teto', { id: e.id, cmt })}
+                classe="escolha-cmt escolha-cmt-linha"
+                testid={`cmt-${rotuloLinha(e)}`}
+              />
+            </div>
+          ))}
+        </section>
+      )}
+
+      {etapa === 'amostras' && (
         <section className="exame-passo" aria-label="Coleta de amostra">
           <p className="suave" style={{ margin: 0 }}>Toque no teto da amostra.</p>
           <div className="tetos" role="group" aria-label="Tetos">
@@ -218,7 +222,7 @@ export function AnimalVisita() {
         </section>
       )}
 
-      {etapa.tipo === 'conduta' && (
+      {etapa === 'conduta' && (
         <section className="exame-passo" aria-label="Conduta">
           <CondutasDaVisita visitaAnimalId={va} />
           {animal && (
@@ -230,12 +234,12 @@ export function AnimalVisita() {
         </section>
       )}
 
-      {etapa.tipo === 'resumo' && (
+      {etapa === 'resumo' && (
         <section className="exame-passo" aria-label="Resumo do animal">
           <ul className="resumo-tetos">
-            {exames.map((e, i) => (
+            {exames.map((e) => (
               <li key={e.id}>
-                <button type="button" className={`cartao resumo-teto ${alterado(e) ? 'alterado' : ''}`} onClick={() => ir(i)} data-testid={`resumo-${rotuloLinha(e)}`}>
+                <button type="button" className={`cartao resumo-teto ${alterado(e) ? 'alterado' : ''}`} onClick={() => ir(0)} data-testid={`resumo-${rotuloLinha(e)}`}>
                   <strong>{rotuloLinha(e)}</strong>
                   <span>Tamis (caneca) {e.tamis ? IMPRESSO_TAMIS[e.tamis] : '?'}</span>
                   <span>CMT {e.cmt ? IMPRESSO_CMT[e.cmt] : '?'}</span>
@@ -271,7 +275,7 @@ export function AnimalVisita() {
         ) : (
           <span />
         )}
-        {etapa.tipo !== 'resumo' && (
+        {etapa !== 'resumo' && (
           <button type="button" className="botao botao-primario" onClick={() => ir(passo + 1)}>Próximo ›</button>
         )}
       </nav>
