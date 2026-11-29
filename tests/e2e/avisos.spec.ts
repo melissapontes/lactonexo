@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { escolherData } from './calendario';
 
 /** Botão + da propriedade: abre a lista e escolhe a ação. */
 async function adicionar(page: Page, acao: 'Nova visita' | 'Novo animal') {
@@ -29,7 +30,7 @@ test('revisita marcada para hoje aparece no sino e na tela Avisos, mesmo sem ser
   await page.getByTestId('etapa-Conduta').click();
   await page.getByRole('button', { name: 'Registrar conduta' }).click();
   await page.getByRole('combobox', { name: 'Conduta', exact: true }).selectOption('revisita');
-  await page.getByLabel('Data da revisita').fill(hoje);
+  await escolherData(page, 'Data da revisita', hoje);
   await page.getByRole('button', { name: 'Salvar conduta' }).click();
 
   await expect(page.getByTestId('avisos')).toHaveAccessibleName('1 avisos');
