@@ -243,7 +243,7 @@ export function gerarPdfLaudo(l: Laudo, opcoes: OpcoesPdf = {}): Blob {
   let y = tabelaAnimais(doc, l, 57);
   y = nota(doc, y + 6) + 10;
   const t = l.totais;
-  y = tabelaResumo(doc, `Tabela 1: Resultado do teste de caneca (Tamis) para diagnóstico de Mastite Clínica, realizados em ${l.tabela1.total} tetos de ${t.animais} animais em lactação`, l.tabela1, y, false);
+  y = tabelaResumo(doc, `Tabela 1: Resultado do Tamis para diagnóstico de Mastite Clínica, realizados em ${l.tabela1.total} tetos de ${t.animais} animais em lactação`, l.tabela1, y, false);
   y = tabelaResumo(doc, `Tabela 2: Resultado do Califórnia Mastites Teste (CMT) para diagnóstico de Mastite Subclínica, realizado em ${l.tabela2.total} Tetos de ${t.animais} animais em lactação.`, l.tabela2, y, false);
   y = tabelaResumo(doc, `Tabela 3: Resultado microbiológico das ${l.tabela3.total} amostras de leite coletadas de ${t.animaisComAmostra} animais`, l.tabela3, y, true);
   if (l.tabela3.somaLinhas > l.tabela3.total) {
