@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { APP } from '../config/app';
+import { db } from '../db/db';
 import { instalarApp, useInstalar } from '../lib/instalar';
+import { TEM_SERVIDOR, sair, sessaoAtual } from '../sync/sessao';
+import { confirmar } from './Confirmar';
 import './MenuPrincipal.css';
 
 /** Menu ☰ do topo: atalhos para as telas e "Instalar o app" (sempre disponível, mesmo depois do aviso sumir). */
@@ -62,7 +65,20 @@ export function MenuPrincipal() {
           <Link to="/configuracoes">Configurações</Link>
           <Link to="/configuracoes#backup">Backup</Link>
           <Link to="/creditos">Créditos</Link>
-          <span className="menu-rodape">{APP.nome}</span>
+          {TEM_SERVIDOR && sessaoAtual() && (
+            <button
+              type="button"
+              onClick={async () => {
+                setAberto(false);
+                const pendentes = await db.fila_ops.count();
+                if (pendentes > 0 && !(await confirmar(`Há ${pendentes} alterações não sincronizadas. Elas continuam guardadas neste aparelho. Sair mesmo assim?`, 'Sair'))) return;
+                await sair();
+              }}
+            >
+              Sair
+            </button>
+          )}
+          <span className="menu-rodape">{sessaoAtual()?.usuario.email ?? APP.nome}</span>
         </nav>
       )}
     </div>
