@@ -42,7 +42,7 @@ test('visita preenchida sem internet sobrevive a fechar e reabrir o app', async 
 
   // Uma etapa por teto, com Tamis (caneca) e CMT na mesma tela. Não há etapa separada de Tamis.
   await expect(page.getByTestId('etapa-Tamis')).toHaveCount(0);
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Teto AE (anterior esquerdo)');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Teto AE');
   // Não existe atalho para marcar todos de uma vez: cada teto é avaliado um a um.
   await expect(page.getByRole('button', { name: /negativos/i })).toHaveCount(0);
   const tetos: [string, string, string][] = [['AE', 'Negativo', 'N'], ['AD', 'Positivo', '+++'], ['PE', 'Negativo', 'N'], ['PD', 'Negativo', 'N']];

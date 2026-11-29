@@ -73,7 +73,7 @@ export function AnimalVisita() {
     e.tipo === 'teto' ? rotuloLinha(exames[e.i]) : e.tipo === 'amostras' ? 'Tubos' : e.tipo === 'conduta' ? 'Conduta' : 'Resumo';
   const tituloEtapa = (e: Etapa) =>
     e.tipo === 'teto'
-        ? `${exames[e.i].posicao ? `Teto ${exames[e.i].posicao} (${NOME_TETO[exames[e.i].posicao!].toLocaleLowerCase('pt-BR')})` : `Teto ${exames[e.i].linha}`}`
+        ? `${exames[e.i].posicao ? `Teto ${exames[e.i].posicao}` : `Teto ${exames[e.i].linha}`}`
         : e.tipo === 'amostras'
           ? 'Coleta de amostra e fotos'
           : e.tipo === 'conduta'
