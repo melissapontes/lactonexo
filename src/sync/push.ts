@@ -1,6 +1,7 @@
 import { ehIOS, estaInstalado } from '../lib/plataforma';
 import { chamarApi } from './http';
 import { MODO_SERVIDOR } from './sessao';
+import { ErroParaUsuario } from '../lib/mensagens';
 
 /**
  * Notificações no celular (Web Push com VAPID).
@@ -40,7 +41,9 @@ export async function ativarPush(): Promise<EstadoPush> {
   try {
     chave = ((await (await chamarApi('/push/chave', { method: 'GET' })).json()) as { chave: string }).chave;
   } catch (e) {
-    throw new Error(e instanceof Error && e.message.includes('503') ? 'o servidor ainda não tem as notificações configuradas' : 'sem conexão com o servidor');
+    throw new ErroParaUsuario(
+      e instanceof Error && e.message.includes('503') ? 'As notificações ainda não estão disponíveis.' : 'Não foi possível ativar agora. Tente com internet.',
+    );
   }
   const reg = await navigator.serviceWorker.ready;
   const insc =

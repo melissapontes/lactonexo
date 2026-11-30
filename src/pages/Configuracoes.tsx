@@ -14,6 +14,7 @@ import { carregarExemploLaudo, exemploJaCarregado } from '../modules/mastite/see
 import { useNavigate } from 'react-router-dom';
 import { TEM_SERVIDOR, sair } from '../sync/sessao';
 import { useSessao } from '../sync/useSessao';
+import { textoErro } from '../lib/mensagens';
 
 type Tema = 'auto' | 'claro' | 'escuro' | 'contraste';
 
@@ -31,6 +32,13 @@ function aplicarTema(t: Tema) {
     /* preferência visual apenas */
   }
 }
+
+/** Nome simples do tipo de registro (nunca o nome técnico da tabela). */
+const NOME_REGISTRO: Record<string, string> = {
+  propriedade: 'Propriedade', animal: 'Animal', visita: 'Visita', visita_animal: 'Animal na visita', exame_teto: 'Exame do teto',
+  amostra: 'Tubo', cultura: 'Cultura', antibiograma: 'Antibiograma', antibiograma_resultado: 'Antibiograma', antibiograma_amostra: 'Antibiograma',
+  conduta: 'Conduta', foto: 'Foto', catalogo_item: 'Lista', regra: 'Regra', sugestao: 'Sugestão', membro: 'Acesso', usuario: 'Usuário', conflito: 'Conflito',
+};
 
 export function Configuracoes() {
   useEffect(() => {
@@ -140,7 +148,7 @@ export function Configuracoes() {
           {pct != null && ` (${pct.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%)`}
         </p>
         {pct != null && pct > 80 && (
-          <p className="aviso aviso-erro">Espaço quase cheio. Sincronize e faça backup antes de tirar mais fotos.</p>
+          <p className="mensagem-erro">Espaço quase cheio. Sincronize e faça backup antes de tirar mais fotos.</p>
         )}
         {!arm?.persistente && (
           <button
@@ -190,7 +198,7 @@ export function Configuracoes() {
                 const r = await restaurarBackup(JSON.parse(await f.text()) as ArquivoBackup);
                 setMsgBackup(`Restaurado: ${r.registros} registro(s) e ${r.ops} alteração(ões) pendente(s). Nada foi apagado.`);
               } catch (err) {
-                setMsgBackup(err instanceof Error ? err.message : 'Arquivo inválido.');
+                setMsgBackup(textoErro(err, 'Não foi possível ler este arquivo de backup.'));
               }
             }}
           />
@@ -205,7 +213,8 @@ export function Configuracoes() {
           <ul>
             {rejeitadas.map((o) => (
               <li key={o.op_id}>
-                {o.tabela} · {formatarDataHora(o.criada_em)} · {o.erro}
+                {NOME_REGISTRO[o.tabela] ?? 'Registro'} · {formatarDataHora(o.criada_em)}
+                {o.erro && /permissão|dono|outra propriedade/i.test(o.erro) ? ` · ${o.erro}` : ''}
               </li>
             ))}
           </ul>

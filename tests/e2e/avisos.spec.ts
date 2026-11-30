@@ -29,7 +29,7 @@ test('revisita marcada para hoje aparece no sino e na tela Avisos, mesmo sem ser
   });
   await page.getByTestId('etapa-Conduta').click();
   await page.getByRole('button', { name: 'Registrar conduta' }).click();
-  await page.getByRole('combobox', { name: 'Conduta', exact: true }).selectOption('revisita');
+  await page.getByRole('radiogroup', { name: 'Conduta' }).getByRole('radio', { name: 'Revisita' }).click();
   await escolherData(page, 'Data da revisita', hoje);
   await page.getByRole('button', { name: 'Salvar conduta' }).click();
 

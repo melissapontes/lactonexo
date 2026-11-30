@@ -69,14 +69,10 @@ export function Onboarding({ children }: { children: React.ReactNode }) {
             </span>
           </li>
         </ol>
-        <div className="aviso aviso-alerta" role="note">
-          <p>
-            <strong>Por que instalar?</strong> No iPhone, o Safari pode apagar dados de sites não instalados depois de
-            alguns dias sem uso, e o que você digitar no Safari não aparece no app instalado. Instalado, o {APP.nome}{' '}
-            guarda seus dados com segurança até sincronizar.
-          </p>
-        </div>
-        <p className="suave onb-nota">Se usar outro navegador no iPhone (Chrome, Edge), abra este endereço no Safari.</p>
+        <p className="suave onb-nota">
+          No Safari, o iPhone pode apagar os dados depois de alguns dias sem uso. Instalado, o {APP.nome} guarda tudo até
+          sincronizar. Se usar outro navegador (Chrome, Edge), abra este endereço no Safari.
+        </p>
         <button
           type="button"
           className="botao onb-continuar"
@@ -95,17 +91,6 @@ export function Onboarding({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return (
-    <>
-      {ios && !instalado && (
-        <div className="aviso aviso-erro onb-faixa" role="alert" data-testid="aviso-nao-instalado">
-          <p>
-            <strong>Modo navegador:</strong> o iPhone pode apagar estes dados. Instale pelo menu Compartilhar → Adicionar
-            à Tela de Início antes de registrar visitas.
-          </p>
-        </div>
-      )}
-      {children}
-    </>
-  );
+  // Sem faixa no modo navegador: o convite pequeno e o menu ☰ continuam oferecendo a instalação.
+  return <>{children}</>;
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { sessaoAtual } from '../sync/sessao';
 import { supabase } from '../sync/supabase';
 import { useOnline } from '../sync/useEstadoSync';
+import { ErroParaUsuario, textoErro } from '../lib/mensagens';
 
 interface Membro {
   usuario_id: string;
@@ -24,14 +25,15 @@ export function EquipePropriedade({ propriedadeId }: { propriedadeId: string }) 
 
   const chamar = useCallback(async (fn: string, args: Record<string, unknown>) => {
     const { data, error } = await supabase().rpc(fn, args);
-    if (error) throw new Error(error.message);
+    // Só as frases escritas para o usuário (ex.: e-mail sem cadastro) aparecem na tela.
+    if (error) throw /^(Não há usuário|Só o dono)/.test(error.message) ? new ErroParaUsuario(error.message) : new Error(error.message);
     setEquipe(data as Membro[]);
   }, []);
 
   useEffect(() => {
     if (!online) return;
     chamar('app_equipe', { p_propriedade: propriedadeId }).catch((e: Error) =>
-      setMsg(/permissão/i.test(e.message) ? 'Sincronize esta propriedade para ver e alterar quem tem acesso.' : e.message),
+      setMsg(/permissão/i.test(e.message) ? 'Sincronize esta propriedade para ver e alterar quem tem acesso.' : 'Não foi possível carregar quem tem acesso agora.'),
     );
   }, [online, propriedadeId, chamar]);
 
@@ -59,7 +61,7 @@ export function EquipePropriedade({ propriedadeId }: { propriedadeId: string }) 
                     try {
                       await chamar('app_remover_membro', { p_propriedade: propriedadeId, p_usuario: m.usuario_id });
                     } catch (e) {
-                      setMsg(e instanceof Error ? e.message : 'Não foi possível remover.');
+                      setMsg(textoErro(e, 'Não foi possível remover agora. Tente de novo.'));
                     } finally {
                       setEnviando(false);
                     }
@@ -87,7 +89,7 @@ export function EquipePropriedade({ propriedadeId }: { propriedadeId: string }) 
               form.reset();
               setMsg('Acesso liberado. A pessoa vê esta propriedade na próxima sincronização.');
             } catch (err) {
-              setMsg(err instanceof Error ? err.message : 'Não foi possível dar acesso.');
+              setMsg(textoErro(err, 'Não foi possível dar acesso agora. Tente de novo.'));
             } finally {
               setEnviando(false);
             }

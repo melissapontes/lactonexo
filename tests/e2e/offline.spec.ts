@@ -67,13 +67,14 @@ test('abre e salva sem internet, mantém pendências após fechar e reabrir', as
   await context.close();
 });
 
-test('no iPhone sem instalar, mostra o guia de instalação e o alerta de perda de dados', async ({ browser }) => {
+test('no iPhone sem instalar, mostra o guia de instalação; depois, só o convite pequeno (sem faixa)', async ({ browser }) => {
   const context = await browser.newContext({ ...devices['iPhone 13'], isMobile: undefined, hasTouch: true });
   const page = await context.newPage();
   await page.goto('/');
   await expect(page.getByTestId('onboarding-ios')).toBeVisible();
   await expect(page.getByText('Adicionar à Tela de Início')).toBeVisible();
   await page.getByRole('button', { name: 'Só quero conhecer, sem instalar' }).click();
-  await expect(page.getByTestId('aviso-nao-instalado')).toBeVisible();
+  await expect(page.getByTestId('convite-instalar')).toBeVisible();
+  await expect(page.getByTestId('aviso-nao-instalado')).toHaveCount(0);
   await context.close();
 });

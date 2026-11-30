@@ -210,7 +210,7 @@ export function AnimalVisita() {
               Tubo composto
             </button>
           </div>
-          {avisoTubo && <p className="aviso aviso-alerta" role="alert">{avisoTubo}</p>}
+          {avisoTubo && <p className="mensagem-erro" role="alert">{avisoTubo}</p>}
           {compostos.length > 0 && <p className="suave" style={{ margin: 0 }}>Composto: {compostos.map((c) => `tubo ${c.numero_tubo}`).join(', ')}</p>}
           {exames[sel] && (
             <>

@@ -6,6 +6,7 @@ import { TETOS } from '../modules/mastite/constantes';
 import { registrarConduta, type Sugestao } from '../modules/mastite/regras';
 import { salvar } from '../sync/mutacoes';
 import { formatarData } from '../lib/datas';
+import { CampoEscolha } from './Campos';
 import { NOME_CONDUTA } from '../modules/mastite/condutas';
 import { CampoData } from './CampoData';
 
@@ -28,6 +29,7 @@ export function descreverConduta(c: Conduta) {
 /** Formulário de conduta. Grava ao enviar (é um registro novo, não um campo). */
 export function FormConduta({ visitaAnimalId, origem, aoTerminar }: { visitaAnimalId: string; origem?: Sugestao; aoTerminar?: () => void }) {
   const [tipo, setTipo] = useState<TipoConduta>(origem?.conduta_sugerida ?? 'tratamento');
+  const [teto, setTeto] = useState<'' | Teto>(origem?.teto ?? '');
   const [dataRevisita, setDataRevisita] = useState('');
   return (
     <form
@@ -52,28 +54,28 @@ export function FormConduta({ visitaAnimalId, origem, aoTerminar }: { visitaAnim
           origem,
         );
         form.reset();
+        setTeto(origem?.teto ?? '');
         aoTerminar?.();
       }}
     >
       {origem && <p className="suave" style={{ margin: 0 }}>Sugestão: {origem.mensagem}</p>}
       <div className="grade-campos">
-        <label className="campo">
-          Conduta
-          <select name="tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoConduta)}>
-            {Object.entries(NOME_CONDUTA).map(([k, v]) => (
-              <option key={k} value={k}>{v}</option>
-            ))}
-          </select>
-        </label>
-        <label className="campo">
-          Teto
-          <select name="teto" defaultValue={origem?.teto ?? ''}>
-            <option value="">Animal todo</option>
-            {TETOS.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
+        <CampoEscolha<TipoConduta>
+          rotulo="Conduta"
+          opcoes={Object.keys(NOME_CONDUTA) as TipoConduta[]}
+          valor={tipo}
+          rotuloOpcao={(k) => NOME_CONDUTA[k]}
+          aoEscolher={(t) => t && setTipo(t)}
+        />
+        <input type="hidden" name="teto" value={teto} />
+        <CampoEscolha<'' | Teto>
+          rotulo="Teto"
+          opcoes={['', ...TETOS]}
+          valor={teto}
+          rotuloOpcao={(t) => t || 'Animal todo'}
+          classe="escolha-teto"
+          aoEscolher={(t) => setTeto(t)}
+        />
         {(tipo === 'tratamento' || tipo === 'secagem' || tipo === 'outro') && (
           <>
             <label className="campo">

@@ -1,6 +1,7 @@
 import { db } from '../db/db';
 import type { TabelaSync } from '../db/tipos';
 import { salvar } from '../sync/mutacoes';
+import { ErroParaUsuario } from './mensagens';
 
 const LADO_MAX = 1600;
 const QUALIDADE = 0.8;
@@ -17,7 +18,7 @@ export async function comprimirFoto(arquivo: Blob): Promise<{ blob: Blob; largur
     fonte = await new Promise<HTMLImageElement>((ok, erro) => {
       const img = new Image();
       img.onload = () => ok(img);
-      img.onerror = () => erro(new Error('Não foi possível abrir a foto.'));
+      img.onerror = () => erro(new ErroParaUsuario('Não foi possível abrir a foto.'));
       img.src = URL.createObjectURL(arquivo);
     });
   }

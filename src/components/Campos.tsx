@@ -13,10 +13,12 @@ interface PropsCampo {
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
   lista?: string[];
   obrigatorio?: boolean;
+  /** Rótulo só para leitores de tela (ex.: listas em que repetir "Nome" em cada item polui). */
+  rotuloOculto?: boolean;
 }
 
 /** Campo de texto com salvamento automático (ao parar de digitar e ao sair do campo). */
-export function CampoAuto({ tabela, id, campo, valor, rotulo, tipo = 'text', inputMode, lista, obrigatorio }: PropsCampo) {
+export function CampoAuto({ tabela, id, campo, valor, rotulo, tipo = 'text', inputMode, lista, obrigatorio, rotuloOculto }: PropsCampo) {
   const [v, setV] = useState(valor ?? '');
   const ultimo = useRef(valor ?? '');
   const timer = useRef<number>();
@@ -56,7 +58,7 @@ export function CampoAuto({ tabela, id, campo, valor, rotulo, tipo = 'text', inp
 
   return (
     <label className="campo">
-      {rotulo}
+      {rotuloOculto ? <span className="visualmente-oculto">{rotulo}</span> : rotulo}
       <input
         data-campo={`${id}:${campo}`}
         type={tipo}
@@ -119,4 +121,48 @@ export function Escolha<T extends string>({
       ))}
     </div>
   );
+}
+
+/**
+ * Lista curta de opções como botões (no lugar da roleta do iPhone), com o rótulo no estilo dos campos.
+ * Com `podeLimpar`, tocar de novo na opção marcada desmarca (valor vazio).
+ */
+export function CampoEscolha<T extends string>({
+  rotulo,
+  opcoes,
+  valor,
+  aoEscolher,
+  rotuloOpcao,
+  podeLimpar,
+  classe = '',
+  testid,
+}: {
+  rotulo: string;
+  opcoes: readonly T[];
+  valor: T | null | undefined;
+  aoEscolher: (v: T | '') => void;
+  rotuloOpcao?: (o: T) => string;
+  podeLimpar?: boolean;
+  classe?: string;
+  testid?: string;
+}) {
+  return (
+    <div className="campo">
+      <span aria-hidden="true">{rotulo}</span>
+      <Escolha<T>
+        rotulo={rotulo}
+        opcoes={opcoes}
+        valor={valor}
+        rotuloOpcao={rotuloOpcao}
+        aoEscolher={(o) => aoEscolher(podeLimpar && o === valor ? '' : o)}
+        classe={`escolha-texto ${classe}`}
+        testid={testid}
+      />
+    </div>
+  );
+}
+
+/** Categorias ativas da lista; a do animal continua aparecendo mesmo se tiver sido desativada. */
+export function opcoesCategoria(nomes: string[], atual?: string | null): string[] {
+  return atual && !nomes.includes(atual) ? [...nomes, atual] : nomes;
 }

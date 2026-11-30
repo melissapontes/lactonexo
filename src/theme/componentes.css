@@ -161,8 +161,10 @@
   border: 1px solid var(--cor-borda);
 }
 .selo-alerta {
-  color: var(--cor-erro);
+  /* Destaque na cor da marca, sem vermelho (Melissa, 2026-11-29). */
+  color: var(--cor-marca);
   border-color: currentColor;
+  background: color-mix(in srgb, var(--cor-marca) 8%, var(--cor-superficie));
 }
 /* "✓ Salvo" flutua logo abaixo da barra do topo: não empurra o nome do app nem os ícones. */
 .indicador-salvo {
@@ -196,7 +198,8 @@
 .abas a {
   white-space: nowrap;
 }
-.abas a[aria-current='page'] {
+.abas a[aria-current='page'],
+.abas button[aria-pressed='true'] {
   background: var(--cor-marca);
   color: var(--cor-marca-texto);
   border-color: var(--cor-marca);
@@ -545,4 +548,190 @@ body::after {
 .escolha-animais .escolha-op {
   min-height: 48px;
   font-size: 1rem;
+}
+
+/* Chave liga/desliga no visual do app (substitui a caixinha de marcar do navegador). */
+.linha-chave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--toque);
+  cursor: pointer;
+}
+.linha-chave-titulo {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.chave {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 52px;
+  height: 32px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid var(--cor-borda);
+  background: var(--cor-superficie-2);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.chave::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: transform 0.15s;
+}
+.chave:checked {
+  background: var(--cor-marca);
+  border-color: var(--cor-marca);
+}
+.chave:checked::after {
+  transform: translateX(20px);
+}
+.chave:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Listas editáveis de Configurações: cartão que abre e fecha, com seta como os outros cartões. */
+.catalogo-titulo {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-right: 28px;
+  position: relative;
+  font-weight: 700;
+  cursor: pointer;
+}
+.catalogo-titulo::-webkit-details-marker {
+  display: none;
+}
+.catalogo-titulo::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  background: var(--cor-texto-suave);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 5l7 7-7 7' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 5l7 7-7 7' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 0.15s;
+}
+.catalogo[open] > .catalogo-titulo::after {
+  transform: rotate(90deg);
+}
+.catalogo-lista {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.catalogo-lista li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.catalogo-lista li.desativado {
+  opacity: 0.6;
+}
+
+/* Antibiograma: uma linha por antibiótico — nome, S I R e um ✕ discreto para remover. */
+.lista-antibioticos {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+}
+.lista-antibioticos li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--cor-borda);
+}
+.lista-antibioticos-nome {
+  /* Nome longo não quebra no meio da palavra: se não couber, S I R descem para a linha de baixo. */
+  flex: 1 1 auto;
+  overflow-wrap: normal;
+  font-weight: 600;
+}
+.lista-antibioticos .escolha-sir {
+  flex: none;
+  min-width: 0;
+  grid-template-columns: repeat(3, 42px);
+  gap: 6px;
+}
+.lista-antibioticos-acoes {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.remover-item {
+  flex: none;
+  width: 32px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.remover-item:active {
+  background: var(--cor-superficie-2);
+}
+
+/* Tela Avisos: ícone de traço na cor da marca ao lado do título. */
+.aviso-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.icone-aviso {
+  flex: none;
+  color: var(--cor-marca);
+}
+
+/* Mensagem curta de erro, sem caixa colorida. */
+.mensagem-erro {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--cor-erro);
+}
+
+/* Opções com texto (Situação, Categoria, Conduta, Teto): botões no lugar da roleta do iPhone. */
+.escolha-texto {
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+}
+.escolha-texto .escolha-op {
+  min-height: 48px;
+  font-size: 1rem;
+  padding: 6px 10px;
+  line-height: 1.2;
+}
+/* Teto da conduta: "Animal todo" numa linha, os 4 tetos lado a lado. */
+.escolha-texto.escolha-teto {
+  grid-template-columns: repeat(4, 1fr);
+}
+.escolha-teto .escolha-op:first-child {
+  grid-column: 1 / -1;
 }
