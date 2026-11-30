@@ -126,6 +126,8 @@ export async function aplicarMudancas(mudancas: Mudanca[]) {
 
 async function baixarTudo(t: SyncTransport): Promise<number> {
   let recebidas = 0;
+  // Primeira sincronização (ex.: logo depois de entrar): o cursor vazio já traz tudo das propriedades do vet.
+  const completo = !(await lerMeta<string>('cursor'));
   for (;;) {
     const cursor = (await lerMeta<string>('cursor')) ?? null;
     const p = await t.pull(cursor);
@@ -133,6 +135,12 @@ async function baixarTudo(t: SyncTransport): Promise<number> {
     await gravarMeta('cursor', p.cursor);
     recebidas += p.mudancas.length;
     if (!p.tem_mais) break;
+  }
+  if (completo) {
+    // Evita baixar cada propriedade de novo logo em seguida (baixarNovasAtribuicoes): ela já veio inteira.
+    const usuario = await lerMeta<string>('usuario_id');
+    const agora = new Date().toISOString();
+    if (usuario) for (const a of await db.atribuicao.where('usuario_id').equals(usuario).filter((x) => !x.excluido_em).toArray()) await gravarMeta(`baixado:${a.propriedade_id}`, agora);
   }
   return recebidas;
 }

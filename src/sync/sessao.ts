@@ -123,6 +123,7 @@ async function limparDadosLocais() {
   await db.transaction('rw', db.tables, async () => {
     for (const t of db.tables) if (t.name !== 'meta') await t.clear();
     await db.meta.where('chave').anyOf('cursor', 'ultima_sync', 'seed_laudo_naprosa').delete();
+    await db.meta.where('chave').startsWith('baixado:').delete();
   });
 }
 
