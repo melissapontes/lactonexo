@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TabelaSync } from '../db/tipos';
 import { salvar } from '../sync/mutacoes';
+import { CampoData } from './CampoData';
 
 interface PropsCampo {
   tabela: TabelaSync;
@@ -39,6 +40,21 @@ export function CampoAuto({ tabela, id, campo, valor, rotulo, tipo = 'text', inp
     ultimo.current = limpo;
     void salvar(tabela, { id, [campo]: limpo || undefined });
   };
+
+  if (tipo === 'date') {
+    return (
+      <CampoData
+        rotulo={rotulo}
+        valor={v}
+        obrigatorio={obrigatorio}
+        aoMudar={(novo) => {
+          if (obrigatorio && !novo) return;
+          setV(novo);
+          gravar(novo);
+        }}
+      />
+    );
+  }
 
   return (
     <label className="campo">

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { escolherData } from './calendario';
 
 /** Botão + da propriedade: abre a lista e escolhe a ação. */
 async function adicionar(page: Page, acao: 'Nova visita' | 'Novo animal') {
@@ -13,8 +14,7 @@ async function novoAnimal(page: Page, identificacao: string) {
 
 async function visitaCom(page: Page, data: string, cmtAE: string) {
   await adicionar(page, 'Nova visita');
-  await page.getByLabel('Data da visita').fill(data);
-  await page.getByLabel('Data da visita').blur();
+  await escolherData(page, 'Data da visita', data);
   await page.getByRole('button', { name: 'Mimosa', exact: true }).click();
   await expect(page.getByTestId('etapa-Tamis')).toHaveAttribute('aria-current', 'step');
   for (const t of ['AE', 'AD', 'PE', 'PD']) await page.getByTestId(`tamis-${t}`).getByRole('radio', { name: 'Negativo' }).click();

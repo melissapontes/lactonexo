@@ -8,6 +8,7 @@ import { salvar } from '../sync/mutacoes';
 import { formatarData } from '../lib/datas';
 import { CampoEscolha } from './Campos';
 import { NOME_CONDUTA } from '../modules/mastite/condutas';
+import { CampoData } from './CampoData';
 
 export { NOME_CONDUTA };
 
@@ -29,6 +30,7 @@ export function descreverConduta(c: Conduta) {
 export function FormConduta({ visitaAnimalId, origem, aoTerminar }: { visitaAnimalId: string; origem?: Sugestao; aoTerminar?: () => void }) {
   const [tipo, setTipo] = useState<TipoConduta>(origem?.conduta_sugerida ?? 'tratamento');
   const [teto, setTeto] = useState<'' | Teto>(origem?.teto ?? '');
+  const [dataRevisita, setDataRevisita] = useState('');
   return (
     <form
       className="form"
@@ -93,10 +95,7 @@ export function FormConduta({ visitaAnimalId, origem, aoTerminar }: { visitaAnim
           </label>
         )}
         {tipo === 'revisita' && (
-          <label className="campo">
-            Data da revisita
-            <input name="data_revisita" type="date" />
-          </label>
+          <CampoData rotulo="Data da revisita" name="data_revisita" valor={dataRevisita} aoMudar={setDataRevisita} />
         )}
         <label className="campo" style={{ gridColumn: '1 / -1' }}>
           Observação
