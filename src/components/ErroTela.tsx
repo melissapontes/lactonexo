@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { APP } from '../config/app';
 import { Logo } from './Logo';
 import { registrarErro } from '../lib/relatoErros';
@@ -61,4 +62,16 @@ export class LimiteErro extends Component<{ children: ReactNode }, { erro: Error
     if (this.state.erro) return <TelaErro />;
     return this.props.children;
   }
+}
+
+/** Registro que não está neste aparelho (de outro usuário, excluído ou ainda não baixado): explica e leva ao início. */
+export function NaoEncontrado({ texto }: { texto: string }) {
+  return (
+    <main className="conteudo">
+      <p style={{ margin: 0 }}>{texto}</p>
+      <Link to="/" replace className="botao botao-primario" style={{ alignSelf: 'flex-start' }}>
+        Ir para o início
+      </Link>
+    </main>
+  );
 }

@@ -1,4 +1,5 @@
 import { Fab } from '../../components/Fab';
+import { NaoEncontrado } from '../../components/ErroTela';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -17,7 +18,7 @@ import { confirmar } from '../../components/Confirmar';
 export function Visita() {
   const { id = '' } = useParams();
   const navegar = useNavigate();
-  const v = useLiveQuery(() => db.visita.get(id), [id]);
+  const v = useLiveQuery(async () => (await db.visita.get(id)) ?? null, [id]);
   const linhas = useLiveQuery(async () => {
     const vas = (await db.visita_animal.where('visita_id').equals(id).filter((x) => !x.excluido_em).toArray()).sort((a, b) => a.ordem - b.ordem);
     return Promise.all(
@@ -38,7 +39,8 @@ export function Visita() {
   const [novo, setNovo] = useState('');
   const souDono = useSouDono(v?.propriedade_id);
 
-  if (!v) return <main className="conteudo">Carregando…</main>;
+  if (v === undefined) return <main className="conteudo">Carregando…</main>;
+  if (!v) return <NaoEncontrado texto="Esta visita não está neste aparelho." />;
 
   async function incluir(animal_id: string) {
     const va = await adicionarAnimalNaVisita(id, animal_id);

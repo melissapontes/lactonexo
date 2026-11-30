@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { NaoEncontrado } from '../components/ErroTela';
 import { Link, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { tituloPagina } from '../config/app';
@@ -19,7 +20,7 @@ const pct = (p: Proporcao) => formatarPct(Math.round(p.pct * 10) / 10);
 /** Painel da propriedade: prevalência, agentes, resistência, animais em alerta e comparação entre visitas. */
 export function Painel() {
   const { id = '' } = useParams();
-  const p = useLiveQuery(() => db.propriedade.get(id), [id]);
+  const p = useLiveQuery(async () => (await db.propriedade.get(id)) ?? null, [id]);
   const h = useLiveQuery(() => carregarHistorico(id), [id]);
   const sugestoes = useSugestoes(id);
   const [escopo, setEscopo] = useState<'ultima' | 'todas'>('ultima');
@@ -28,8 +29,9 @@ export function Painel() {
     if (p) document.title = tituloPagina(`Painel · ${p.nome}`);
   }, [p]);
 
+  if (p === null) return <NaoEncontrado texto="Esta propriedade não está neste aparelho." />;
   if (!h || p === undefined) return <main className="conteudo">Carregando…</main>;
-  if (!p) return <main className="conteudo">Propriedade não encontrada.</main>;
+  if (!p) return <NaoEncontrado texto="Esta propriedade não está neste aparelho." />;
 
   const resumos = resumoPorVisita(h).filter((r) => r.tetos > 0);
   const ultima = resumos.at(-1);
