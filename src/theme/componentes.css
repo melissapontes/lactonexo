@@ -735,3 +735,31 @@ body::after {
 .escolha-teto .escolha-op:first-child {
   grid-column: 1 / -1;
 }
+
+/* Cartão de sugestão: mesmo padrão dos cartões das listas (título, linha suave, ações pequenas). */
+.lista-cartoes > li.sugestao {
+  gap: 2px;
+}
+.sugestao-titulo a {
+  color: inherit;
+  text-decoration: none;
+}
+.sugestao-texto {
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
+.sugestao-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.botao-marca {
+  color: var(--cor-marca);
+  border-color: currentColor;
+}
+.sugestao-texto .resultado {
+  color: var(--cor-marca);
+  font-weight: 700;
+  white-space: nowrap;
+}

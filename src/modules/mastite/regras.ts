@@ -169,9 +169,9 @@ function avaliarAnimal(regra: Regra, a: AnimalHist, hoje: string): Sugestao[] {
           id: idSugestao(regra.tipo, a.animal_id, ultima.visita.id),
           visita_id: ultima.visita.id,
           visita_animal_id: ultima.visita_animal_id,
-          mensagem: `Revisitar até ${formatarData(quando)}: ${alterados
-            .map((t) => `${t.posicao ?? `teto ${t.linha}`} ${ehClinica(t) ? 'Tamis (caneca) positivo' : `CMT ${t.cmt}`}`)
-            .join(', ')} na visita de ${formatarData(ultima.visita.data)}.`,
+          mensagem: `Revisitar até ${formatarData(quando)}. ${agruparAchados(
+            alterados.map((t) => ({ teto: t.posicao ?? `teto ${t.linha}`, achado: ehClinica(t) ? 'Tamis (caneca) +' : `CMT ${t.cmt}` })),
+          )} na visita de ${formatarData(ultima.visita.data)}.`,
           conduta_sugerida: 'revisita',
         });
       }
@@ -179,6 +179,18 @@ function avaliarAnimal(regra: Regra, a: AnimalHist, hoje: string): Sugestao[] {
     }
   }
   return out;
+}
+
+/** "a, b e c" */
+function listaE(itens: string[]): string {
+  return itens.length < 2 ? (itens[0] ?? '') : `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
+}
+
+/** Junta os tetos com o mesmo achado: "Tamis (caneca) + em AE, AD e PD; CMT ++ em PE". */
+function agruparAchados(tetos: { teto: string; achado: string }[]): string {
+  const grupos = new Map<string, string[]>();
+  for (const t of tetos) grupos.set(t.achado, [...(grupos.get(t.achado) ?? []), t.teto]);
+  return [...grupos].map(([achado, ts]) => `${achado} em ${listaE(ts)}`).join('; ');
 }
 
 /** Avalia as regras ativas sobre o histórico. Função pura. */

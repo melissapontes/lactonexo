@@ -18,6 +18,12 @@ export function useSugestoes(propriedadeId: string | undefined, animalId?: strin
   }, [propriedadeId, animalId]);
 }
 
+/** Resultados ("Tamis (caneca) +", "CMT +++") em destaque, como nas telas do exame. */
+const RESULTADO = /(Tamis \(caneca\) [+-]|CMT (?:N|T|-|\+{1,4})(?=[\s,;.)]|$))/;
+function comResultados(texto: string) {
+  return texto.split(RESULTADO).map((parte, i) => (i % 2 ? <span key={i} className="resultado">{parte}</span> : parte));
+}
+
 const ROTULO_ESTADO: Record<EstadoSugestao, string> = {
   aberta: 'Aberta',
   dispensado: 'Dispensada',
@@ -35,36 +41,33 @@ export function ListaSugestoes({ sugestoes, mostrarAnimal = false }: { sugestoes
   const lista = verRespondidas ? [...abertas, ...respondidas] : abertas;
 
   return (
-    <div>
-      {!abertas.length && <p className="suave">Nenhuma sugestão aberta.</p>}
+    <>
+      {!abertas.length && <p className="suave vazio">Nenhuma sugestão aberta.</p>}
       <ul className="lista-cartoes" aria-label="Sugestões">
         {lista.map((s) => (
-          <li key={s.id} className="cartao" data-testid="sugestao" data-estado={s.estado}>
-            <div className="topo-pagina" style={{ alignItems: 'flex-start' }}>
-              <div>
-                <span className={`selo ${s.estado === 'aberta' ? 'selo-alerta' : ''}`}>{s.estado === 'aberta' ? 'Sugestão' : ROTULO_ESTADO[s.estado]}</span>{' '}
-                <span className="suave">{nomeRegra(s.tipo)}</span>
-                <p style={{ margin: '6px 0 0' }}>
-                  {mostrarAnimal && (
-                    <>
-                      <Link to={`/animais/${s.animal_id}`}><strong>{s.identificacao}</strong></Link>:{' '}
-                    </>
-                  )}
-                  {s.mensagem}
-                </p>
-              </div>
-            </div>
+          <li key={s.id} className="cartao sugestao" data-testid="sugestao" data-estado={s.estado}>
+            {mostrarAnimal ? (
+              <strong className="sugestao-titulo"><Link to={`/animais/${s.animal_id}`}>{s.identificacao}</Link></strong>
+            ) : (
+              <strong className="sugestao-titulo">{nomeRegra(s.tipo)}</strong>
+            )}
+            <span className="suave">
+              {mostrarAnimal ? nomeRegra(s.tipo) : null}
+              {mostrarAnimal && s.estado !== 'aberta' ? ' · ' : null}
+              {s.estado !== 'aberta' ? ROTULO_ESTADO[s.estado] : null}
+            </span>
+            <p className="sugestao-texto">{comResultados(s.mensagem)}</p>
             {conduta === s.id ? (
               <FormConduta visitaAnimalId={s.visita_animal_id} origem={s} aoTerminar={() => setConduta(null)} />
             ) : s.estado === 'aberta' ? (
-              <div className="form-linha" style={{ marginTop: 8 }}>
-                <button type="button" className="botao botao-primario" onClick={() => setConduta(s.id)}>Registrar conduta</button>
-                <button type="button" className="botao" onClick={() => void dispensarSugestao(s)}>Dispensar</button>
+              <div className="sugestao-acoes">
+                <button type="button" className="botao botao-pequeno botao-marca" onClick={() => setConduta(s.id)}>Registrar conduta</button>
+                <button type="button" className="botao botao-pequeno" onClick={() => void dispensarSugestao(s)}>Dispensar</button>
               </div>
             ) : (
               s.estado === 'dispensado' && (
-                <div className="form-linha" style={{ marginTop: 8 }}>
-                  <button type="button" className="botao" onClick={() => void reabrirSugestao(s)}>Reabrir</button>
+                <div className="sugestao-acoes">
+                  <button type="button" className="botao botao-pequeno" onClick={() => void reabrirSugestao(s)}>Reabrir</button>
                 </div>
               )
             )}
@@ -72,11 +75,11 @@ export function ListaSugestoes({ sugestoes, mostrarAnimal = false }: { sugestoes
         ))}
       </ul>
       {respondidas.length > 0 && (
-        <button type="button" className="botao" style={{ marginTop: 8 }} onClick={() => setVerRespondidas((v) => !v)} aria-expanded={verRespondidas}>
+        <button type="button" className="botao botao-pequeno" style={{ alignSelf: 'flex-start' }} onClick={() => setVerRespondidas((v) => !v)} aria-expanded={verRespondidas}>
           {verRespondidas ? 'Ocultar respondidas' : `Ver respondidas (${respondidas.length})`}
         </button>
       )}
-      <p className="suave" style={{ fontSize: '0.85rem' }}>As sugestões vêm das regras em Configurações. A decisão é sempre do veterinário.</p>
-    </div>
+      <p className="suave" style={{ fontSize: '0.85rem', margin: 0 }}>As sugestões vêm das regras em Configurações. A decisão é sempre do veterinário.</p>
+    </>
   );
 }

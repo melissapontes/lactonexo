@@ -22,7 +22,7 @@ export function GraficoCmt({ titulo, pontos }: { titulo: string; pontos: { data:
   const y = (c: Cmt) => m.t + h - (GRAUS_CMT.indexOf(c) * h) / (GRAUS_CMT.length - 1);
   const validos = pontos.map((p, i) => ({ ...p, i })).filter((p) => p.cmt);
   const caminho = validos.map((p, k) => `${k ? 'L' : 'M'}${x(p.i)},${y(p.cmt!)}`).join(' ');
-  const descricao = pontos.map((p) => `${formatarData(p.data)}: CMT ${p.cmt ?? 'não informado'}${p.tamis === 'positivo' ? ', Tamis (caneca) positivo' : ''}`).join('; ');
+  const descricao = pontos.map((p) => `${formatarData(p.data)}: CMT ${p.cmt ?? 'não informado'}${p.tamis === 'positivo' ? ', Tamis (caneca) +' : ''}`).join('; ');
   const sel = ativo != null ? pontos[ativo] : null;
 
   return (

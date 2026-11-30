@@ -8,7 +8,7 @@ const DESCRICAO: Record<string, string> = {
   cmt_consecutivo: 'Sugere atenção ao teto com CMT alto em visitas seguidas do animal.',
   agente_recorrente: 'Sugere atenção quando o mesmo agente volta a ser isolado no animal.',
   resistencia: 'Avisa quando o antibiograma do animal mostra resistência a um antibiótico.',
-  revisita: 'Sugere revisita após Tamis (caneca) positivo ou CMT alto, e lembra revisitas marcadas na conduta.',
+  revisita: 'Sugere revisita após Tamis (caneca) + ou CMT alto, e lembra revisitas marcadas na conduta.',
 };
 
 function Numero({ regra, campo, rotulo, opcoes, editavel }: { regra: Regra; campo: string; rotulo: string; opcoes: number[]; editavel: boolean }) {

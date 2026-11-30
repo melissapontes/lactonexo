@@ -23,6 +23,7 @@ export function Painel() {
   const p = useLiveQuery(async () => (await db.propriedade.get(id)) ?? null, [id]);
   const h = useLiveQuery(() => carregarHistorico(id), [id]);
   const sugestoes = useSugestoes(id);
+  const abertasN = sugestoes?.filter((s) => s.estado === 'aberta').length ?? 0;
   const [escopo, setEscopo] = useState<'ultima' | 'todas'>('ultima');
 
   useEffect(() => {
@@ -55,7 +56,7 @@ export function Painel() {
             <div className="numeros" data-testid="prevalencia">
               <div className="numero">
                 <strong>{pct(ultima.clinicaTetos)}</strong>
-                <span>mastite clínica · {ultima.clinicaTetos.n} de {ultima.clinicaTetos.total} tetos com Tamis (caneca) positivo</span>
+                <span>mastite clínica · {ultima.clinicaTetos.n} de {ultima.clinicaTetos.total} tetos com Tamis (caneca) +</span>
               </div>
               <div className="numero">
                 <strong>{pct(ultima.subclinicaTetos)}</strong>
@@ -76,8 +77,10 @@ export function Painel() {
             </div>
           </section>
 
-          <section className="cartao" aria-labelledby="t-alerta">
-            <h2 id="t-alerta">Animais em alerta</h2>
+          <section className="secao" aria-labelledby="t-alerta">
+            <h2 id="t-alerta" className="secao-titulo">
+              Animais em alerta {abertasN ? <span className="contagem">{abertasN}</span> : null}
+            </h2>
             {sugestoes ? <ListaSugestoes sugestoes={sugestoes} mostrarAnimal /> : <p className="suave">Calculando…</p>}
           </section>
 
