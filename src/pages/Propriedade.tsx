@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { tituloPagina } from '../config/app';
 import { db } from '../db/db';
-import { CampoAuto } from '../components/Campos';
+import { CampoAuto, CampoEscolha, opcoesCategoria } from '../components/Campos';
 import { formatarData } from '../lib/datas';
 import { lerMeta } from '../db/db';
 import { criarVisita, garantirCatalogo, hojeISO, itensCatalogo } from '../modules/mastite/dados';
@@ -51,6 +51,7 @@ export function Propriedade() {
   );
   const categorias = useLiveQuery(() => itensCatalogo('categoria'), []);
   const [novoAnimalAberto, setNovoAnimalAberto] = useState(false);
+  const [categoriaNova, setCategoriaNova] = useState('Vaca em lactação');
   const [aviso, setAviso] = useState('');
   const [animalSalvo, setAnimalSalvo] = useState('');
   const [editar, setEditar] = useState(false);
@@ -196,15 +197,14 @@ export function Propriedade() {
               Identificação (número ou nome)
               <input name="identificacao" autoComplete="off" required autoFocus />
             </label>
-            <label className="campo">
-              Categoria
-              <select name="categoria" defaultValue="Vaca em lactação">
-                <option value="">—</option>
-                {categorias?.map((c) => (
-                  <option key={c.id}>{c.nome}</option>
-                ))}
-              </select>
-            </label>
+            <input type="hidden" name="categoria" value={categoriaNova} />
+            <CampoEscolha
+              rotulo="Categoria"
+              opcoes={opcoesCategoria(categorias?.map((c) => c.nome) ?? [], categoriaNova)}
+              valor={categoriaNova}
+              podeLimpar
+              aoEscolher={setCategoriaNova}
+            />
             <div className="acoes-circulo">
               <button type="submit" className="botao botao-primario botao-circulo" aria-label="Salvar animal" title="Salvar animal">
                 <span aria-hidden="true">✓</span>

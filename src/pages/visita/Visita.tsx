@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import type { StatusVisita } from '../../db/tipos';
-import { CampoAuto } from '../../components/Campos';
+import { CampoAuto, CampoEscolha } from '../../components/Campos';
 import { adicionarAnimalNaVisita } from '../../modules/mastite/dados';
 import { IMPRESSO_CMT } from '../../modules/mastite/constantes';
 import { excluir, salvar } from '../../sync/mutacoes';
@@ -57,14 +57,13 @@ export function Visita() {
         <div className="cartao grade-campos">
           <CampoAuto tabela="visita" id={id} campo="data" valor={v.data} rotulo="Data da visita" tipo="date" obrigatorio />
           <CampoAuto tabela="visita" id={id} campo="instituicao" valor={v.instituicao} rotulo="Instituição / laboratório" />
-          <label className="campo">
-            Situação
-            <select value={v.status} onChange={(e) => void salvar('visita', { id, status: e.target.value as StatusVisita })}>
-              {Object.entries(STATUS_VISITA).map(([k, r]) => (
-                <option key={k} value={k}>{r}</option>
-              ))}
-            </select>
-          </label>
+          <CampoEscolha<StatusVisita>
+            rotulo="Situação"
+            opcoes={Object.keys(STATUS_VISITA) as StatusVisita[]}
+            valor={v.status}
+            rotuloOpcao={(k) => STATUS_VISITA[k]}
+            aoEscolher={(status) => status && void salvar('visita', { id, status })}
+          />
         </div>
       </section>
 

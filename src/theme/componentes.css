@@ -717,3 +717,21 @@ body::after {
   font-weight: 600;
   color: var(--cor-erro);
 }
+
+/* Opções com texto (Situação, Categoria, Conduta, Teto): botões no lugar da roleta do iPhone. */
+.escolha-texto {
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+}
+.escolha-texto .escolha-op {
+  min-height: 48px;
+  font-size: 1rem;
+  padding: 6px 10px;
+  line-height: 1.2;
+}
+/* Teto da conduta: "Animal todo" numa linha, os 4 tetos lado a lado. */
+.escolha-texto.escolha-teto {
+  grid-template-columns: repeat(4, 1fr);
+}
+.escolha-teto .escolha-op:first-child {
+  grid-column: 1 / -1;
+}

@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { tituloPagina } from '../config/app';
 import { db } from '../db/db';
-import { CampoAuto } from '../components/Campos';
+import { CampoAuto, CampoEscolha, opcoesCategoria } from '../components/Campos';
 import { itensCatalogo } from '../modules/mastite/dados';
 import { excluir, salvar } from '../sync/mutacoes';
 import { useSouDono } from '../sync/useSouDono';
@@ -47,15 +47,13 @@ export function Animal() {
       <section className="cartao grade-campos" aria-label="Dados do animal">
         <CampoAuto tabela="animal" id={id} campo="identificacao" valor={a.identificacao} rotulo="Identificação" obrigatorio />
         <CampoAuto tabela="animal" id={id} campo="raca" valor={a.raca} rotulo="Raça" lista={racas} />
-        <label className="campo">
-          Categoria
-          <select value={a.categoria ?? ''} onChange={(e) => void salvar('animal', { id, categoria: e.target.value || undefined })}>
-            <option value="">—</option>
-            {categorias?.map((c) => (
-              <option key={c.id}>{c.nome}</option>
-            ))}
-          </select>
-        </label>
+        <CampoEscolha
+          rotulo="Categoria"
+          opcoes={opcoesCategoria(categorias?.map((c) => c.nome) ?? [], a.categoria)}
+          valor={a.categoria}
+          podeLimpar
+          aoEscolher={(c) => void salvar('animal', { id, categoria: c || undefined })}
+        />
         <CampoAuto tabela="animal" id={id} campo="data_ultimo_parto" valor={a.data_ultimo_parto} rotulo="Data do último parto" tipo="date" />
       </section>
       {del != null && <p className="suave">{del} dias em lactação.</p>}
