@@ -56,7 +56,7 @@ export function Painel() {
             <div className="numeros" data-testid="prevalencia">
               <div className="numero">
                 <strong>{pct(ultima.clinicaTetos)}</strong>
-                <span>mastite clínica · {ultima.clinicaTetos.n} de {ultima.clinicaTetos.total} tetos com Tamis (caneca) positivo</span>
+                <span>mastite clínica · {ultima.clinicaTetos.n} de {ultima.clinicaTetos.total} tetos com Tamis (caneca) +</span>
               </div>
               <div className="numero">
                 <strong>{pct(ultima.subclinicaTetos)}</strong>

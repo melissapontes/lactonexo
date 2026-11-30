@@ -18,6 +18,12 @@ export function useSugestoes(propriedadeId: string | undefined, animalId?: strin
   }, [propriedadeId, animalId]);
 }
 
+/** Resultados ("Tamis (caneca) +", "CMT +++") em destaque, como nas telas do exame. */
+const RESULTADO = /(Tamis \(caneca\) [+-]|CMT (?:N|T|-|\+{1,4})(?=[\s,;.)]|$))/;
+function comResultados(texto: string) {
+  return texto.split(RESULTADO).map((parte, i) => (i % 2 ? <span key={i} className="resultado">{parte}</span> : parte));
+}
+
 const ROTULO_ESTADO: Record<EstadoSugestao, string> = {
   aberta: 'Aberta',
   dispensado: 'Dispensada',
@@ -50,7 +56,7 @@ export function ListaSugestoes({ sugestoes, mostrarAnimal = false }: { sugestoes
               {mostrarAnimal && s.estado !== 'aberta' ? ' · ' : null}
               {s.estado !== 'aberta' ? ROTULO_ESTADO[s.estado] : null}
             </span>
-            <p className="sugestao-texto">{s.mensagem}</p>
+            <p className="sugestao-texto">{comResultados(s.mensagem)}</p>
             {conduta === s.id ? (
               <FormConduta visitaAnimalId={s.visita_animal_id} origem={s} aoTerminar={() => setConduta(null)} />
             ) : s.estado === 'aberta' ? (
