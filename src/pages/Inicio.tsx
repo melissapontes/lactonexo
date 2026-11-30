@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db/db';
+import { db, lerMeta } from '../db/db';
+import { TEM_SERVIDOR } from '../sync/sessao';
 import { salvar } from '../sync/mutacoes';
 import { tituloPagina } from '../config/app';
 import { Fab } from '../components/Fab';
@@ -12,6 +13,8 @@ export function Inicio() {
   useEffect(() => {
     document.title = tituloPagina('Propriedades');
   }, []);
+  // Logo depois de entrar, os dados ainda estão chegando: não dizer "nenhuma propriedade" antes da primeira sincronização.
+  const jaSincronizou = useLiveQuery(async () => !TEM_SERVIDOR || !!(await lerMeta<string>('ultima_sync')), [], true);
   const propriedades = useLiveQuery(() => db.propriedade.filter((p) => !p.excluido_em).sortBy('nome'), []);
   const contagens = useLiveQuery(async () => {
     const m = new Map<string, number>();
@@ -85,7 +88,9 @@ export function Inicio() {
         </form>
       )}
 
-      {propriedades && propriedades.length === 0 && !abrirForm && <p className="suave vazio">Nenhuma propriedade por aqui ainda.</p>}
+      {propriedades && propriedades.length === 0 && !abrirForm && (
+        <p className="suave vazio">{jaSincronizou ? 'Nenhuma propriedade por aqui ainda.' : 'Buscando suas propriedades…'}</p>
+      )}
 
       <ul className="lista-cartoes" aria-label="Propriedades">
         {propriedades?.map((p) => (
