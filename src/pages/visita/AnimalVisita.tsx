@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { NaoEncontrado } from '../../components/ErroTela';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
@@ -37,7 +38,7 @@ export function AnimalVisita() {
   const { id = '', va = '' } = useParams();
   const navegar = useNavigate();
   const visita = useLiveQuery(() => db.visita.get(id), [id]);
-  const visitaAnimal = useLiveQuery(() => db.visita_animal.get(va), [va]);
+  const visitaAnimal = useLiveQuery(async () => (await db.visita_animal.get(va)) ?? null, [va]);
   const animal = useLiveQuery(() => (visitaAnimal ? db.animal.get(visitaAnimal.animal_id) : undefined), [visitaAnimal?.animal_id]);
   const exames = useLiveQuery(
     async () => (await db.exame_teto.where('visita_animal_id').equals(va).filter((e) => !e.excluido_em).toArray()).sort((a, b) => a.linha - b.linha),
@@ -72,6 +73,7 @@ export function AnimalVisita() {
     window.scrollTo({ top: 0 });
   }, [passo]);
 
+  if (visitaAnimal === null) return <NaoEncontrado texto="Este exame não está neste aparelho." />;
   if (!exames || !visitaAnimal) return <main className="conteudo">Carregando…</main>;
 
   const ultimo = ETAPAS.length - 1;

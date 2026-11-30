@@ -15,6 +15,7 @@ import { baixarPropriedade } from '../sync/motor';
 import { useOnline } from '../sync/useEstadoSync';
 import { useSugestoes } from '../components/Sugestoes';
 import { Fab } from '../components/Fab';
+import { NaoEncontrado } from '../components/ErroTela';
 
 const STATUS: Record<string, string> = {
   em_campo: 'Em campo',
@@ -37,7 +38,7 @@ function rotuloBaixar(baixando: boolean, baixadoEm: string | undefined): string 
 export function Propriedade() {
   const { id = '' } = useParams();
   const navegar = useNavigate();
-  const p = useLiveQuery(() => db.propriedade.get(id), [id]);
+  const p = useLiveQuery(async () => (await db.propriedade.get(id)) ?? null, [id]);
   const animais = useLiveQuery(
     async () =>
       (await db.animal.where('propriedade_id').equals(id).filter((a) => !a.excluido_em).toArray()).sort((a, b) =>
@@ -67,7 +68,7 @@ export function Propriedade() {
   }, [p]);
 
   if (p === undefined) return <main className="conteudo">Carregando…</main>;
-  if (!p) return <main className="conteudo">Propriedade não encontrada.</main>;
+  if (!p) return <NaoEncontrado texto="Esta propriedade não está neste aparelho." />;
 
   async function novoAnimal(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

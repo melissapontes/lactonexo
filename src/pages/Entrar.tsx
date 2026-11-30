@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { APP, tituloPagina } from '../config/app';
 import { Logo } from '../components/Logo';
 import { entrar } from '../sync/sessao';
@@ -9,6 +10,7 @@ export function Entrar() {
     document.title = tituloPagina('Entrar');
   }, []);
   const online = useOnline();
+  const navegar = useNavigate();
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
   return (
@@ -26,7 +28,9 @@ export function Entrar() {
           setErro('');
           try {
             const r = await entrar(String(f.get('email')), String(f.get('senha')));
+            // Depois de entrar, sempre abre o Início: a tela antiga pode ser de outro usuário.
             if (r) setErro(r);
+            else navegar('/', { replace: true });
           } catch {
             setErro('Sem conexão com o servidor. Tente quando tiver sinal.');
           } finally {

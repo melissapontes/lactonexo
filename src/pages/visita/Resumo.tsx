@@ -1,4 +1,5 @@
 import { useParams } from 'react-router-dom';
+import { NaoEncontrado } from '../../components/ErroTela';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { APP } from '../../config/app';
 import { formatarData } from '../../lib/datas';
@@ -43,7 +44,8 @@ function TabelaResumo({ titulo, tabela, italico = false, id }: { titulo: string;
 /** Resumo da visita no formato do laudo: tabela por animal/teto, Tabelas 1 a 3 e antibiogramas. */
 export function Resumo() {
   const { id = '' } = useParams();
-  const l = useLiveQuery(() => montarLaudo(id), [id]);
+  const l = useLiveQuery(() => montarLaudo(id).catch(() => null), [id]);
+  if (l === null) return <NaoEncontrado texto="Esta visita não está neste aparelho." />;
   if (!l) return <main className="conteudo">Carregando…</main>;
   const { totais: t } = l;
 

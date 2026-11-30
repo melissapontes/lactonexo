@@ -1,4 +1,5 @@
 import { confirmar } from '../components/Confirmar';
+import { NaoEncontrado } from '../components/ErroTela';
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -23,7 +24,7 @@ function diasEmLactacao(parto?: string) {
 
 export function Animal() {
   const { id = '' } = useParams();
-  const a = useLiveQuery(() => db.animal.get(id), [id]);
+  const a = useLiveQuery(async () => (await db.animal.get(id)) ?? null, [id]);
   const p = useLiveQuery(() => (a ? db.propriedade.get(a.propriedade_id) : undefined), [a?.propriedade_id]);
   const categorias = useLiveQuery(() => itensCatalogo('categoria'), []);
   const hist = useLiveQuery(async () => (a ? (await carregarHistorico(a.propriedade_id)).animais.find((x) => x.animal_id === id) : undefined), [a?.propriedade_id, id]);
@@ -37,7 +38,7 @@ export function Animal() {
   }, [a]);
 
   if (a === undefined) return <main className="conteudo">Carregando…</main>;
-  if (!a) return <main className="conteudo">Animal não encontrado.</main>;
+  if (!a) return <NaoEncontrado texto="Este animal não está neste aparelho." />;
   const del = diasEmLactacao(a.data_ultimo_parto);
 
   return (
