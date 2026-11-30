@@ -29,6 +29,7 @@ export function Animal() {
   const categorias = useLiveQuery(() => itensCatalogo('categoria'), []);
   const hist = useLiveQuery(async () => (a ? (await carregarHistorico(a.propriedade_id)).animais.find((x) => x.animal_id === id) : undefined), [a?.propriedade_id, id]);
   const sugestoes = useSugestoes(a?.propriedade_id, id);
+  const abertasN = sugestoes?.filter((s) => s.estado === 'aberta').length ?? 0;
   const navegar = useNavigate();
   const souDono = useSouDono(a?.propriedade_id);
   const racas = useLiveQuery(async () => [...new Set((await db.animal.toArray()).map((x) => x.raca).filter(Boolean) as string[])], []);
@@ -58,8 +59,10 @@ export function Animal() {
         <CampoAuto tabela="animal" id={id} campo="data_ultimo_parto" valor={a.data_ultimo_parto} rotulo="Data do último parto" tipo="date" />
       </section>
       {del != null && <p className="suave">{del} dias em lactação.</p>}
-      <section className="cartao" aria-labelledby="t-sugestoes">
-        <h2 id="t-sugestoes">Sugestões</h2>
+      <section className="secao" aria-labelledby="t-sugestoes">
+        <h2 id="t-sugestoes" className="secao-titulo">
+          Sugestões {abertasN ? <span className="contagem">{abertasN}</span> : null}
+        </h2>
         {sugestoes ? <ListaSugestoes sugestoes={sugestoes} /> : <p className="suave">Calculando…</p>}
       </section>
       {hist && <Historico h={hist} />}
