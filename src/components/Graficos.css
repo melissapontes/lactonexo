@@ -55,17 +55,72 @@
   font-weight: 600;
 }
 
-.multiplos {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
+.carrossel {
+  margin-top: 12px;
 }
-.multiplos figure {
+.carrossel-trilho {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 16px;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  /* o trilho vai até as bordas do cartão de fora, para o gráfico vizinho aparecer cortado */
+  margin: 0 -16px;
+  padding: 0 16px;
+}
+.carrossel-trilho::-webkit-scrollbar {
+  display: none;
+}
+.carrossel-cartao {
+  flex: 0 0 84%;
+  max-width: 340px;
+  scroll-snap-align: start;
+  background: var(--cor-superficie-2);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  padding: 12px 12px 8px;
+}
+.carrossel-cartao figure {
   margin: 0;
 }
-.multiplos figcaption {
+.carrossel-cartao figcaption {
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 1.05rem;
+  margin-bottom: 6px;
+}
+.carrossel-pontos {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 6px;
+}
+.carrossel-ponto {
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.carrossel-ponto::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cor-borda);
+  transition: background 0.2s, width 0.2s;
+}
+.carrossel-ponto[aria-current='true']::before {
+  width: 18px;
+  border-radius: 4px;
+  background: var(--cor-marca);
 }
 
 .legenda {
