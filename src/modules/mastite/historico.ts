@@ -1,5 +1,5 @@
 import { db } from '../../db/db';
-import type { Cmt, Conduta, ResultadoAntibiograma, Tamis, Teto, Visita } from '../../db/tipos';
+import type { Cmt, Conduta, Especie, ResultadoAntibiograma, Tamis, Teto, Visita } from '../../db/tipos';
 
 /**
  * Histórico do módulo mastite, montado a partir do banco local.
@@ -44,6 +44,8 @@ export interface EntradaHist {
 export interface AnimalHist {
   animal_id: string;
   identificacao: string;
+  /** Sem espécie cadastrada = vaca. */
+  especie: Especie;
   /** Visitas em que o animal foi examinado, da mais antiga para a mais recente. */
   entradas: EntradaHist[];
 }
@@ -147,7 +149,7 @@ export async function carregarHistorico(propriedade_id: string): Promise<Histori
         };
       })
       .sort((x, y) => x.visita.data.localeCompare(y.visita.data));
-    return { animal_id: a.id, identificacao: a.identificacao, entradas };
+    return { animal_id: a.id, identificacao: a.identificacao, especie: a.especie ?? 'vaca', entradas };
   });
 
   return {

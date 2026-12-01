@@ -30,7 +30,7 @@ test('laudo em PDF e planilhas são gerados no aparelho, mesmo sem internet', as
 
   const [csv] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'CSV' }).click()]);
   const texto = readFileSync((await csv.path())!, 'utf8');
-  expect(texto).toContain('Ordem;Animal;Tubo;Teto;Tamis;CMT;Resultado');
-  expect(texto).toContain('6;Maravilha 262;7;Composto;-;-;Sem crescimento');
+  expect(texto).toContain('Ordem;Animal;Espécie;Tubo;Teto;Tamis;CMT;Resultado');
+  expect(texto).toContain('6;Maravilha 262;Vaca;7;Composto;-;-;Sem crescimento');
   await context.close();
 });

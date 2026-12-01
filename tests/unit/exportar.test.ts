@@ -61,9 +61,9 @@ describe('exportações do laudo de exemplo', () => {
   it('planilha do laudo: 1 linha por linha impressa, com os nomes exatamente como no laudo', async () => {
     const l = await montarLaudo(visita);
     const linhas = linhasLaudo(l);
-    expect(linhas[0]).toEqual(['Ordem', 'Animal', 'Tubo', 'Teto', 'Tamis', 'CMT', 'Resultado']);
+    expect(linhas[0]).toEqual(['Ordem', 'Animal', 'Espécie', 'Tubo', 'Teto', 'Tamis', 'CMT', 'Resultado']);
     expect(linhas).toHaveLength(1 + 32);
-    expect(linhas).toContainEqual([2, '102', '3', 'Composto', '-', '+', 'Staphylococcus aureus']);
+    expect(linhas).toContainEqual([2, '102', 'Vaca', '3', 'Composto', '-', '+', 'Staphylococcus aureus']);
     const abas = abasDaVisita(l);
     expect(abas.map((a) => a.nome)).toEqual(['Laudo', 'Tabelas 1 a 3', 'Antibiogramas', 'Cabeçalho']);
     expect(abas[2].linhas).toContainEqual(['Streptococcus aureus', 'amostra 10 e 11 (pool)', 'Oxacilina', 'Resistente']);
@@ -74,7 +74,7 @@ describe('exportações do laudo de exemplo', () => {
     const v = await db.visita.get(visita);
     const abas = abasDaPropriedade(await carregarHistorico(v!.propriedade_id), 'Fazenda');
     expect(abas[0].linhas).toHaveLength(1 + 32);
-    expect(abas[0].linhas[0]).toEqual(['Propriedade', 'Data', 'Animal', 'Teto', 'Linha', 'Tamis', 'CMT', 'Tubos', 'Agentes', 'Sem crescimento']);
+    expect(abas[0].linhas[0]).toEqual(['Propriedade', 'Data', 'Animal', 'Espécie', 'Teto', 'Linha', 'Tamis', 'CMT', 'Tubos', 'Agentes', 'Sem crescimento']);
   });
 
   it('PDF do laudo: tabelas, antibiogramas e nomes sem correção', async () => {
