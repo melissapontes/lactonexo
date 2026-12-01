@@ -110,7 +110,7 @@ describe('histórico, painel e regras', () => {
     expect(s[0].mensagem).toBe('Teto AE com CMT ++ ou mais em 2 visitas seguidas (++, +++).');
     expect(s[1].mensagem).toBe('Staphylococcus aureus isolado em 2 visitas (01/09/2026, 01/10/2026).');
     expect(s[2].mensagem).toContain('Resistente a Penicilina');
-    expect(s[3].mensagem).toBe('Revisitar até 08/10/2026. Tamis (caneca) + em AE na visita de 01/10/2026.');
+    expect(s[3].mensagem).toBe('Revisitar até 08/10/2026\nTamis (caneca) + em AE\nCMT +++ em AE\nVisita de 01/10/2026');
     expect(s.every((x) => x.visita_id === v2 && x.visita_animal_id === va2)).toBe(true);
   });
 

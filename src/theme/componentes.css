@@ -758,6 +758,9 @@ body::after {
   color: var(--cor-marca);
   border-color: currentColor;
 }
+.sugestao-linha {
+  display: block;
+}
 .sugestao-texto .resultado {
   color: var(--cor-marca);
   font-weight: 700;

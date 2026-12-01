@@ -57,7 +57,7 @@ test('duas visitas com CMT alto geram sugestão; o vet registra a conduta e vê 
 
   // Dispensar a sugestão de revisita.
   const rev = page.getByTestId('sugestao').filter({ hasText: 'Revisitar até' });
-  await rev.getByRole('button', { name: 'Dispensar' }).click();
+  await rev.getByRole('button', { name: 'Ignorar' }).click();
   await expect(page.getByTestId('sugestao').filter({ hasText: 'Revisitar até' })).toHaveAttribute('data-estado', 'dispensado');
 
   // Histórico do animal: gráficos por teto e a conduta na linha do tempo.
