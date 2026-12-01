@@ -11,7 +11,7 @@ import { excluir, salvar } from '../sync/mutacoes';
 import { useSouDono } from '../sync/useSouDono';
 import { carregarHistorico, type AnimalHist } from '../modules/mastite/historico';
 import { IMPRESSO_CMT, IMPRESSO_TAMIS, TETOS } from '../modules/mastite/constantes';
-import { GraficoCmt } from '../components/Graficos';
+import { CarrosselCmt } from '../components/Graficos';
 import { ListaSugestoes, useSugestoes } from '../components/Sugestoes';
 import { descreverConduta } from '../components/Condutas';
 import { formatarData } from '../lib/datas';
@@ -103,19 +103,18 @@ function Historico({ h }: { h: AnimalHist }) {
       <section className="cartao" aria-labelledby="t-evolucao">
         <h2 id="t-evolucao">Evolução do CMT por teto</h2>
         <p className="suave" style={{ marginTop: 4 }}>
-          {ent.length} {ent.length === 1 ? 'visita' : 'visitas'}. Ponto vermelho maior = Tamis (caneca) +.
+          Ponto vermelho maior = Tamis (caneca) +.
         </p>
-        <div className="multiplos" data-testid="evolucao-cmt">
-          {TETOS.map((t) => (
-            <GraficoCmt
-              key={t}
-              titulo={t}
-              pontos={ent.map((e) => {
+        <div data-testid="evolucao-cmt">
+          <CarrosselCmt
+            series={TETOS.map((t) => ({
+              titulo: t,
+              pontos: ent.map((e) => {
                 const x = e.tetos.find((y) => y.posicao === t);
                 return { data: e.visita.data, cmt: x?.cmt ?? null, tamis: x?.tamis ?? null };
-              })}
-            />
-          ))}
+              }),
+            }))}
+          />
         </div>
       </section>
 

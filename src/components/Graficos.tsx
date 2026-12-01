@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Cmt, Tamis } from '../db/tipos';
 import { GRAUS_CMT, IMPRESSO_CMT } from '../modules/mastite/constantes';
 import { formatarData } from '../lib/datas';
@@ -11,10 +11,12 @@ const dataCurta = (iso: string) => formatarData(iso).slice(0, 5);
  * Evolução do CMT de um teto ao longo das visitas. Eixo y = graus (N a ++++).
  * Tamis positivo aparece como ponto maior com anel. Toque/foco no ponto mostra o valor.
  */
-export function GraficoCmt({ titulo, pontos }: { titulo: string; pontos: { data: string; cmt: Cmt | null; tamis: Tamis | null }[] }) {
+type PontoCmt = { data: string; cmt: Cmt | null; tamis: Tamis | null };
+
+export function GraficoCmt({ titulo, pontos, largura = 180, altura = 120 }: { titulo: string; pontos: PontoCmt[]; largura?: number; altura?: number }) {
   const [ativo, setAtivo] = useState<number | null>(null);
-  const L = 180;
-  const A = 120;
+  const L = largura;
+  const A = altura;
   const m = { e: 34, d: 10, t: 10, b: 22 };
   const w = L - m.e - m.d;
   const h = A - m.t - m.b;
@@ -76,6 +78,59 @@ export function GraficoCmt({ titulo, pontos }: { titulo: string; pontos: { data:
             : ''}
       </p>
     </figure>
+  );
+}
+
+/**
+ * Um gráfico de CMT por cartão, lado a lado, deslizando com o dedo.
+ * O pedaço do próximo cartão aparece na borda e os pontinhos embaixo mostram onde se está (e levam direto ao teto).
+ */
+export function CarrosselCmt({ series }: { series: { titulo: string; pontos: PontoCmt[] }[] }) {
+  const trilho = useRef<HTMLDivElement>(null);
+  const [atual, setAtual] = useState(0);
+
+  const aoRolar = () => {
+    const el = trilho.current;
+    if (!el) return;
+    const cartoes = [...el.children] as HTMLElement[];
+    if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 4) return setAtual(cartoes.length - 1);
+    let melhor = 0;
+    cartoes.forEach((c, i) => {
+      if (Math.abs(c.offsetLeft - el.offsetLeft - el.scrollLeft) < Math.abs(cartoes[melhor].offsetLeft - el.offsetLeft - el.scrollLeft)) melhor = i;
+    });
+    setAtual(melhor);
+  };
+
+  const irPara = (i: number) => {
+    const el = trilho.current;
+    const c = el?.children[i] as HTMLElement | undefined;
+    if (!el || !c) return;
+    el.scrollTo({ left: c.offsetLeft - el.offsetLeft, behavior: 'smooth' });
+    setAtual(i);
+  };
+
+  return (
+    <div className="carrossel" role="region" aria-roledescription="carrossel" aria-label="Gráficos por teto">
+      <div className="carrossel-trilho" ref={trilho} onScroll={aoRolar}>
+        {series.map((s, i) => (
+          <div key={s.titulo} className="carrossel-cartao" role="group" aria-roledescription="slide" aria-label={`${s.titulo}, ${i + 1} de ${series.length}`}>
+            <GraficoCmt titulo={s.titulo} pontos={s.pontos} largura={240} altura={150} />
+          </div>
+        ))}
+      </div>
+      <div className="carrossel-pontos">
+        {series.map((s, i) => (
+          <button
+            key={s.titulo}
+            type="button"
+            className="carrossel-ponto"
+            aria-label={`Ver ${s.titulo}`}
+            aria-current={i === atual ? 'true' : undefined}
+            onClick={() => irPara(i)}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 
