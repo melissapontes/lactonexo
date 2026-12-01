@@ -1,13 +1,13 @@
 import { Fab } from '../../components/Fab';
 import { NaoEncontrado } from '../../components/ErroTela';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import type { StatusVisita } from '../../db/tipos';
 import { CampoAuto, CampoEscolha } from '../../components/Campos';
 import { adicionarAnimalNaVisita } from '../../modules/mastite/dados';
-import { IMPRESSO_CMT } from '../../modules/mastite/constantes';
+import { gruposPorEspecie, IMPRESSO_CMT } from '../../modules/mastite/constantes';
 import { excluir, salvar } from '../../sync/mutacoes';
 import { useSouDono } from '../../sync/useSouDono';
 import { STATUS_VISITA } from '../Propriedade';
@@ -112,36 +112,52 @@ export function Visita() {
             </button>
           </div>
           {sugeridos.length > 0 && (
-            <div className="escolha escolha-animais" role="group" aria-label="Animais da propriedade">
-              {sugeridos.map((a) => (
-                <button key={a.id} type="button" className="botao escolha-op" onClick={() => void incluir(a.id)}>
-                  {a.identificacao}
-                </button>
+            <div role="group" aria-label="Animais da propriedade">
+              {gruposPorEspecie(sugeridos, (a) => a.especie).map((g) => (
+                <Fragment key={g.titulo ?? 'todos'}>
+                  {g.titulo && <p className="grupo-especie">{g.titulo}</p>}
+                  <div className="escolha escolha-animais">
+                    {g.itens.map((a) => (
+                      <button key={a.id} type="button" className="botao escolha-op" onClick={() => void incluir(a.id)}>
+                        {a.identificacao}
+                      </button>
+                    ))}
+                  </div>
+                </Fragment>
               ))}
             </div>
           )}
         </form>
 
         {linhas?.length === 0 && <p className="suave vazio">Nenhum animal ainda.</p>}
-        <ul className="lista-cartoes" aria-label="Animais da visita">
-          {linhas?.map(({ va, animal, exames }) => {
-            const feitos = exames.filter((e) => e.cmt && e.tamis).length;
-            const alerta = exames.some((e) => e.tamis === 'positivo' || (e.cmt && ['++', '+++', '++++'].includes(e.cmt)));
-            return (
-              <li key={va.id} className="cartao">
-                <Link to={`/visitas/${id}/animal/${va.id}`} className="cartao-link">
-                  <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                    <strong>{animal?.identificacao}</strong>
-                    <span className={`selo ${alerta ? 'selo-alerta' : ''}`}>{feitos}/{exames.length} tetos</span>
-                  </span>
-                  <span className="suave">
-                    CMT: {exames.map((e) => `${e.posicao ?? '·'} ${e.cmt ? IMPRESSO_CMT[e.cmt] : '?'}`).join('  ')}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        {gruposPorEspecie(linhas ?? [], (l) => l.animal?.especie).map((g) => (
+          <Fragment key={g.titulo ?? 'todos'}>
+            {g.titulo && (
+              <h3 className="grupo-especie">
+                {g.titulo} <span className="contagem">{g.itens.length}</span>
+              </h3>
+            )}
+            <ul className="lista-cartoes" aria-label={g.titulo ? `${g.titulo} da visita` : 'Animais da visita'}>
+              {g.itens.map(({ va, animal, exames }) => {
+                const feitos = exames.filter((e) => e.cmt && e.tamis).length;
+                const alerta = exames.some((e) => e.tamis === 'positivo' || (e.cmt && ['++', '+++', '++++'].includes(e.cmt)));
+                return (
+                  <li key={va.id} className="cartao">
+                    <Link to={`/visitas/${id}/animal/${va.id}`} className="cartao-link">
+                      <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                        <strong>{animal?.identificacao}</strong>
+                        <span className={`selo ${alerta ? 'selo-alerta' : ''}`}>{feitos}/{exames.length} tetos</span>
+                      </span>
+                      <span className="suave">
+                        CMT: {exames.map((e) => `${e.posicao ?? '·'} ${e.cmt ? IMPRESSO_CMT[e.cmt] : '?'}`).join('  ')}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </Fragment>
+        ))}
       </section>
 
       <Fab
