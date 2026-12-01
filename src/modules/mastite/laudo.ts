@@ -1,5 +1,5 @@
 import { db } from '../../db/db';
-import type { Amostra, ExameTeto } from '../../db/tipos';
+import type { Amostra, Especie, ExameTeto } from '../../db/tipos';
 import { IMPRESSO_CMT, IMPRESSO_TAMIS, TEXTO_SEM_CRESCIMENTO } from './constantes';
 import { amostrasDaVisita, antibiogramasDaVisita, examesDoAnimal, resultadosDaVisita, rotuloComposto } from './dados';
 import { tabela1Tamis, tabela2Cmt, tabela3Microbiologia } from './tabelas';
@@ -15,6 +15,8 @@ export interface LinhaLaudo {
 export interface AnimalLaudo {
   ordem: number;
   identificacao: string;
+  /** Sem espécie cadastrada = vaca. */
+  especie: Especie;
   linhas: LinhaLaudo[];
 }
 
@@ -67,7 +69,7 @@ export async function montarLaudo(visita_id: string) {
     for (const c of doAnimal.filter((a) => a.tipo === 'composto' && !usados.has(a.id))) {
       linhas.push({ teto: composto(c), tubo: c.numero_tubo, tamis: '', cmt: '', resultado: textoTubo.get(c.id) ?? '' });
     }
-    animais.push({ ordem: va.ordem, identificacao: animal?.identificacao ?? '?', linhas });
+    animais.push({ ordem: va.ordem, identificacao: animal?.identificacao ?? '?', especie: animal?.especie ?? 'vaca', linhas });
   }
 
   const animaisComAmostra = new Set(
@@ -81,6 +83,8 @@ export async function montarLaudo(visita_id: string) {
     visita,
     propriedade,
     animais,
+    /** Há cabra na visita: aí o laudo mostra a espécie de cada animal. */
+    temCabra: animais.some((a) => a.especie === 'cabra'),
     tabela1: tabela1Tamis(todosExames),
     tabela2: tabela2Cmt(todosExames),
     tabela3: tabela3Microbiologia(resultados),

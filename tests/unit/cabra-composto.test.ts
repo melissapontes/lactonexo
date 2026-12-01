@@ -21,6 +21,8 @@ it('cabra entra na visita com 2 tetos (E e D); vaca continua com 4', async () =>
   expect((await examesDoAnimal(vaVaca)).map((e) => e.posicao)).toEqual(['AE', 'AD', 'PE', 'PD']);
   const laudo = await montarLaudo(v);
   expect(laudo.totais.tetos).toBe(6);
+  expect(laudo.temCabra).toBe(true);
+  expect(laudo.animais.map((a) => a.especie)).toEqual(['cabra', 'vaca']);
 });
 
 it('mudar a espécie troca os tetos só onde o exame ainda está em branco', async () => {
