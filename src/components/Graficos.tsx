@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Cmt, Tamis } from '../db/tipos';
 import { GRAUS_CMT } from '../modules/mastite/constantes';
 import { formatarData } from '../lib/datas';
@@ -9,93 +10,183 @@ type PontoCmt = { data: string; cmt: Cmt | null; tamis: Tamis | null };
 
 const dataCurta = (iso: string) => formatarData(iso).slice(0, 5);
 
-/**
- * Evolução do CMT de um teto ao longo das visitas. Eixo y = graus (N a ++++), todos escritos.
- * Cada ponto traz o valor escrito ao lado; embaixo de cada data, o resultado do Tamis daquela visita.
- * Toque/foco numa visita mostra a data e os valores por extenso.
- */
-export function GraficoCmt({ titulo, pontos, largura = 240, altura = 196 }: { titulo: string; pontos: PontoCmt[]; largura?: number; altura?: number }) {
-  const [ativo, setAtivo] = useState<number | null>(null);
-  const L = largura;
-  const A = altura;
-  const m = { e: 46, d: 8, t: 18, b: 48 };
-  const folga = 16; // distância dos pontos às bordas da área do gráfico, para o valor escrito caber
-  const w = L - m.e - m.d - 2 * folga;
+const textoTamis = (t: Tamis | null) => (t === 'positivo' ? 'Tamis +' : t === 'negativo' ? 'Tamis −' : 'Tamis não informado');
+const textoPonto = (p: PontoCmt) => `${formatarData(p.data)}: CMT ${p.cmt ?? 'não informado'} · ${textoTamis(p.tamis)}`;
+
+/** Medidas verticais comuns ao gráfico pequeno (cartão) e ao ampliado. */
+function eixoY(A: number, m: { t: number; b: number }) {
   const h = A - m.t - m.b;
-  const x = (i: number) => m.e + folga + (pontos.length <= 1 ? w / 2 : (i * w) / (pontos.length - 1));
-  const y = (c: Cmt) => m.t + h - (GRAUS_CMT.indexOf(c) * h) / (GRAUS_CMT.length - 1);
-  const yData = m.t + h + 18;
-  const yTamis = m.t + h + 40;
+  return {
+    h,
+    y: (c: Cmt) => m.t + h - (GRAUS_CMT.indexOf(c) * h) / (GRAUS_CMT.length - 1),
+    yData: m.t + h + 20,
+    yTamis: m.t + h + 44,
+  };
+}
+
+/** Linhas da grade, datas, linha do Tamis, a linha do CMT e as bolinhas. x(i) diz onde fica cada visita. */
+function Plotagem({ pontos, x, x1, x2, A, m, todasDatas, ativo }: { pontos: PontoCmt[]; x: (i: number) => number; x1: number; x2: number; A: number; m: { t: number; b: number }; todasDatas: boolean; ativo?: number | null }) {
+  const { y, yData, yTamis } = eixoY(A, m);
   const validos = pontos.map((p, i) => ({ ...p, i })).filter((p) => p.cmt);
   const caminho = validos.map((p, k) => `${k ? 'L' : 'M'}${x(p.i)},${y(p.cmt!)}`).join(' ');
-  const textoTamis = (t: Tamis | null) => (t === 'positivo' ? 'Tamis +' : t === 'negativo' ? 'Tamis −' : 'Tamis não informado');
-  const texto = (p: PontoCmt) => `${formatarData(p.data)}: CMT ${p.cmt ?? 'não informado'} · ${textoTamis(p.tamis)}`;
-  const todasDatas = pontos.length <= 4;
-  const sel = ativo != null ? pontos[ativo] : null;
+  return (
+    <>
+      {GRAUS_CMT.map((g) => (
+        <line key={g} className="grade" x1={x1} x2={x2} y1={y(g)} y2={y(g)} />
+      ))}
+      {ativo != null && <line className="grade-ativa" x1={x(ativo)} x2={x(ativo)} y1={m.t} y2={yTamis + 6} />}
+      {pontos.map((p, i) =>
+        todasDatas || i === 0 || i === pontos.length - 1 ? (
+          <text key={i} x={x(i)} y={yData} textAnchor="middle" className={i === ativo ? 'rotulo-forte' : undefined}>{dataCurta(p.data)}</text>
+        ) : null,
+      )}
+      <line className="grade" x1={x1} x2={x2} y1={yTamis - 16} y2={yTamis - 16} />
+      {pontos.map((p, i) =>
+        p.tamis ? (
+          <text key={i} className={p.tamis === 'positivo' ? 'rotulo-forte' : undefined} x={x(i)} y={yTamis} textAnchor="middle">
+            {p.tamis === 'positivo' ? '+' : '−'}
+          </text>
+        ) : null,
+      )}
+      <path className="linha" d={caminho} stroke="var(--serie-1)" />
+      {validos.map((p) => (
+        <circle key={p.i} className="ponto" cx={x(p.i)} cy={y(p.cmt!)} r={p.i === ativo ? 7 : 5} fill="var(--serie-1)" />
+      ))}
+    </>
+  );
+}
 
+function RotulosEixo({ A, m, xr }: { A: number; m: { t: number; b: number }; xr: number }) {
+  const { y, yTamis } = eixoY(A, m);
+  return (
+    <>
+      {GRAUS_CMT.map((g) => (
+        <text key={g} x={xr} y={y(g) + 4} textAnchor="end">{g}</text>
+      ))}
+      <text x={xr} y={yTamis} textAnchor="end">Tamis</text>
+    </>
+  );
+}
+
+/**
+ * Evolução do CMT de um teto, no cartão do carrossel. Eixo y = graus (N a ++++), todos escritos;
+ * embaixo de cada data, o Tamis daquela visita. O cartão inteiro é tocável e abre o gráfico ampliado.
+ */
+export function GraficoCmt({ titulo, pontos }: { titulo: string; pontos: PontoCmt[] }) {
+  const L = 240;
+  const A = 190;
+  const m = { e: 46, d: 8, t: 10, b: 50 };
+  const folga = 16;
+  const w = L - m.e - m.d - 2 * folga;
+  const x = (i: number) => m.e + folga + (pontos.length <= 1 ? w / 2 : (i * w) / (pontos.length - 1));
   return (
     <figure>
       <figcaption>{titulo}</figcaption>
-      <svg className="grafico" viewBox={`0 0 ${L} ${A}`} role="img" aria-label={`${titulo}. ${pontos.map(texto).join('; ')}`}>
-        {GRAUS_CMT.map((g) => (
-          <g key={g}>
-            <line className="grade" x1={m.e} x2={L - m.d} y1={y(g)} y2={y(g)} />
-            <text x={m.e - 8} y={y(g) + 4} textAnchor="end">{g}</text>
-          </g>
-        ))}
-        {pontos.map((p, i) =>
-          todasDatas || i === 0 || i === pontos.length - 1 ? (
-            <text key={i} x={x(i)} y={yData} textAnchor="middle">{dataCurta(p.data)}</text>
-          ) : null,
-        )}
-        <line className="grade" x1={m.e} x2={L - m.d} y1={yTamis - 15} y2={yTamis - 15} />
-        <text x={m.e - 8} y={yTamis} textAnchor="end">Tamis</text>
-        {pontos.map((p, i) =>
-          p.tamis ? (
-            <text key={i} className={p.tamis === 'positivo' ? 'rotulo-forte' : undefined} x={x(i)} y={yTamis} textAnchor="middle">
-              {p.tamis === 'positivo' ? '+' : '−'}
-            </text>
-          ) : null,
-        )}
-        <path className="linha" d={caminho} stroke="var(--serie-1)" />
-        {validos.map((p) => (
-          <g key={p.i}>
-            <circle className="ponto" cx={x(p.i)} cy={y(p.cmt!)} r={4.5} fill="var(--serie-1)" />
-            <text className="rotulo-forte" x={x(p.i)} y={y(p.cmt!) - 9} textAnchor="middle">{p.cmt}</text>
-          </g>
-        ))}
-        {pontos.map((p, i) => (
-          <rect
-            key={i}
-            className="alvo"
-            x={x(i) - 14}
-            y={m.t - 12}
-            width={28}
-            height={A - m.t + 12}
-            tabIndex={0}
-            aria-label={texto(p)}
-            onPointerEnter={() => setAtivo(i)}
-            onPointerLeave={() => setAtivo(null)}
-            onFocus={() => setAtivo(i)}
-            onBlur={() => setAtivo(null)}
-            onClick={() => setAtivo(i)}
-          />
-        ))}
+      <svg className="grafico" viewBox={`0 0 ${L} ${A}`} role="img" aria-label={`${titulo}. ${pontos.map(textoPonto).join('; ')}`}>
+        <RotulosEixo A={A} m={m} xr={m.e - 8} />
+        <Plotagem pontos={pontos} x={x} x1={m.e} x2={L - m.d} A={A} m={m} todasDatas={pontos.length <= 4} />
       </svg>
-      <p className="suave" style={{ margin: 0, fontSize: '0.85rem', minHeight: '1.3em' }} aria-live="polite">
-        {sel ? texto(sel) : ''}
-      </p>
     </figure>
+  );
+}
+
+/**
+ * Gráfico ampliado (tela por cima). Os graus e a palavra Tamis ficam parados à esquerda;
+ * as visitas ficam com espaço fixo entre si e, quando não cabem, deslizam para o lado (abre na mais recente).
+ * Tocar numa visita mostra a data e os valores por extenso.
+ */
+function GraficoCmtAmpliado({ titulo, pontos }: { titulo: string; pontos: PontoCmt[] }) {
+  const A = 300;
+  const m = { t: 16, b: 58 };
+  const E = 50;
+  const ESPACO = 64;
+  const rolagem = useRef<HTMLDivElement>(null);
+  const [disp, setDisp] = useState(280);
+  const [ativo, setAtivo] = useState<number | null>(pontos.length ? pontos.length - 1 : null);
+
+  useLayoutEffect(() => {
+    const el = rolagem.current;
+    if (!el) return;
+    const medir = () => setDisp(el.clientWidth);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const L = Math.max(disp, pontos.length * ESPACO);
+  useLayoutEffect(() => {
+    const el = rolagem.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [L]);
+
+  const x = (i: number) => (pontos.length <= 1 ? L / 2 : ESPACO / 2 + (i * (L - ESPACO)) / (pontos.length - 1));
+  const sel = ativo != null ? pontos[ativo] : null;
+
+  return (
+    <figure className="grafico-ampliado">
+      <div className="grafico-ampliado-corpo">
+        <svg className="grafico grafico-eixo" width={E} height={A} viewBox={`0 0 ${E} ${A}`} aria-hidden="true">
+          <RotulosEixo A={A} m={m} xr={E - 8} />
+        </svg>
+        <div className="grafico-ampliado-rolagem" ref={rolagem}>
+          <svg className="grafico" width={L} height={A} viewBox={`0 0 ${L} ${A}`} role="img" aria-label={`${titulo}. ${pontos.map(textoPonto).join('; ')}`}>
+            <Plotagem pontos={pontos} x={x} x1={0} x2={L} A={A} m={m} todasDatas ativo={ativo} />
+            {pontos.map((p, i) => (
+              <rect key={i} className="alvo" x={x(i) - ESPACO / 2} y={0} width={ESPACO} height={A} tabIndex={0} aria-label={textoPonto(p)} onFocus={() => setAtivo(i)} onClick={() => setAtivo(i)} />
+            ))}
+          </svg>
+        </div>
+      </div>
+      <p className="grafico-ampliado-detalhe" aria-live="polite">{sel ? textoPonto(sel) : ''}</p>
+    </figure>
+  );
+}
+
+/** Tela por cima com o gráfico ampliado de um teto; fecha no ✕, no Esc ou no voltar do celular. */
+function TelaGrafico({ titulo, pontos, aoFechar }: { titulo: string; pontos: PontoCmt[]; aoFechar: () => void }) {
+  const fechar = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    fechar.current?.focus();
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && aoFechar();
+    document.addEventListener('keydown', esc);
+    const rolagemAntes = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    // O "voltar" do celular fecha a tela em vez de sair do animal.
+    history.pushState({ graficoAberto: true }, '');
+    const voltar = () => aoFechar();
+    window.addEventListener('popstate', voltar);
+    return () => {
+      document.removeEventListener('keydown', esc);
+      window.removeEventListener('popstate', voltar);
+      document.body.style.overflow = rolagemAntes;
+      if (history.state?.graficoAberto) history.back();
+    };
+  }, [aoFechar]);
+
+  return (
+    <div className="tela-grafico" role="dialog" aria-modal="true" aria-labelledby="tela-grafico-titulo" data-testid="grafico-ampliado">
+      <div className="tela-grafico-topo">
+        <h2 id="tela-grafico-titulo">{titulo}</h2>
+        <button ref={fechar} type="button" className="botao botao-circulo botao-fechar" aria-label="Fechar" title="Fechar" onClick={aoFechar}>
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
+      <GraficoCmtAmpliado titulo={titulo} pontos={pontos} />
+    </div>
   );
 }
 
 /**
  * Um gráfico de CMT por cartão, lado a lado, deslizando com o dedo.
  * O pedaço do próximo cartão aparece na borda e os pontinhos embaixo mostram onde se está (e levam direto ao teto).
+ * Tocar num cartão abre o gráfico daquele teto ampliado.
  */
 export function CarrosselCmt({ series }: { series: { titulo: string; pontos: PontoCmt[] }[] }) {
   const trilho = useRef<HTMLDivElement>(null);
   const [atual, setAtual] = useState(0);
+  const [aberto, setAberto] = useState<number | null>(null);
+  const fecharTela = useCallback(() => setAberto(null), []);
 
   const aoRolar = () => {
     const el = trilho.current;
@@ -121,7 +212,19 @@ export function CarrosselCmt({ series }: { series: { titulo: string; pontos: Pon
     <div className="carrossel" role="region" aria-roledescription="carrossel" aria-label="Gráficos por teto">
       <div className="carrossel-trilho" ref={trilho} onScroll={aoRolar}>
         {series.map((s, i) => (
-          <div key={s.titulo} className="carrossel-cartao" role="group" aria-roledescription="slide" aria-label={`${s.titulo}, ${i + 1} de ${series.length}`}>
+          <div
+            key={s.titulo}
+            className="carrossel-cartao"
+            role="button"
+            tabIndex={0}
+            aria-roledescription="slide"
+            aria-label={`${s.titulo}, ${i + 1} de ${series.length}. Abrir gráfico ampliado`}
+            onClick={() => setAberto(i)}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setAberto(i))}
+          >
+            <svg className="carrossel-ampliar" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
+            </svg>
             <GraficoCmt titulo={s.titulo} pontos={s.pontos} />
           </div>
         ))}
@@ -138,6 +241,7 @@ export function CarrosselCmt({ series }: { series: { titulo: string; pontos: Pon
           />
         ))}
       </div>
+      {aberto != null && createPortal(<TelaGrafico titulo={series[aberto].titulo} pontos={series[aberto].pontos} aoFechar={fecharTela} />, document.body)}
     </div>
   );
 }

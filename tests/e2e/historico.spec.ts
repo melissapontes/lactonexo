@@ -62,6 +62,11 @@ test('duas visitas com CMT alto geram sugestão; o vet registra a conduta e vê 
   await page.getByRole('link', { name: 'Mimosa' }).first().click();
   await expect(page.getByTestId('evolucao-cmt').getByRole('img', { name: /AE.*01\/09\/2026: CMT \+\+ · Tamis −;.*01\/10\/2026: CMT \+\+\+ · Tamis −/ })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Visitas do animal' }).getByText('Cefalosporina intramamária')).toBeVisible();
+  // Tocar no cartão do teto abre o gráfico ampliado; o ✕ fecha.
+  await page.getByRole('button', { name: /^AE, 1 de 4/ }).click();
+  await expect(page.getByTestId('grafico-ampliado')).toContainText('01/10/2026: CMT +++ · Tamis −');
+  await page.getByTestId('grafico-ampliado').getByRole('button', { name: 'Fechar' }).click();
+  await expect(page.getByTestId('grafico-ampliado')).toHaveCount(0);
 
   // Regras ficam em Configurações e podem ser desligadas.
   await page.goto('/configuracoes');

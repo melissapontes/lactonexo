@@ -171,3 +171,92 @@
 :root[data-tema='contraste'] .barras .trilho {
   border: 1px solid #000;
 }
+
+/* Cartão do carrossel é tocável: abre o gráfico ampliado. Ícone discreto no canto indica isso. */
+.carrossel-cartao {
+  position: relative;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.carrossel-cartao:active {
+  border-color: var(--cor-marca);
+}
+.carrossel-ampliar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--cor-texto-suave);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.grafico .grade-ativa {
+  stroke: var(--cor-texto-suave);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+/* Tela por cima com o gráfico ampliado de um teto. */
+.tela-grafico {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--cor-fundo);
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  animation: confirmar-entra 0.15s ease-out;
+}
+.tela-grafico-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tela-grafico-topo h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.grafico-ampliado {
+  margin: 0;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  padding: 16px 0 12px;
+}
+.grafico-ampliado-corpo {
+  display: flex;
+}
+.grafico-eixo {
+  flex: 0 0 auto;
+  width: auto;
+}
+.grafico-ampliado-rolagem {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-right: 8px;
+}
+.grafico-ampliado-rolagem::-webkit-scrollbar {
+  display: none;
+}
+.grafico-ampliado-rolagem .grafico {
+  width: auto;
+  max-width: none;
+}
+.grafico-ampliado .grafico text {
+  font-size: 14px;
+}
+.grafico-ampliado-detalhe {
+  margin: 8px 16px 0;
+  min-height: 1.4em;
+  font-size: 1rem;
+}

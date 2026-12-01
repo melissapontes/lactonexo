@@ -141,6 +141,7 @@ function Historico({ h }: { h: AnimalHist }) {
               <h3>
                 <Link to={`/visitas/${e.visita.id}/animal/${e.visita_animal_id}`}>{formatarData(e.visita.data)}</Link>
               </h3>
+              <div className="tabela-rolagem">
               <table className="tabela-resp">
                 <thead>
                   <tr>
@@ -163,6 +164,7 @@ function Historico({ h }: { h: AnimalHist }) {
                   ))}
                 </tbody>
               </table>
+              </div>
               {e.antibiogramas.map((ab) => (
                 <p key={ab.id} style={{ margin: '8px 0 0' }}>
                   Antibiograma <i>{ab.rotulo}</i>:{' '}
