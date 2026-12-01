@@ -79,17 +79,25 @@ describe('exportações do laudo de exemplo', () => {
 
   it('PDF do laudo: tabelas, antibiogramas e nomes sem correção', async () => {
     const l = await montarLaudo(visita);
-    const blob = gerarPdfLaudo(l, { comprimir: false, emitidoEm: new Date('2026-10-01T12:00:00') });
-    const bytes = await new Promise<Uint8Array>((ok) => {
-      const r = new FileReader();
-      r.onload = () => ok(new Uint8Array(r.result as ArrayBuffer));
-      r.readAsArrayBuffer(blob);
-    });
+    const ler = (blob: Blob) =>
+      new Promise<Uint8Array>((ok) => {
+        const r = new FileReader();
+        r.onload = () => ok(new Uint8Array(r.result as ArrayBuffer));
+        r.readAsArrayBuffer(blob);
+      });
+    // O PDF real usa a fonte do modelo (Calibri/Carlito) embutida e os fundos da NAPROSA.
+    const real = await ler(gerarPdfLaudo(l, { comprimir: false }));
+    const textoReal = new TextDecoder('latin1').decode(real);
+    if (process.env.SALVAR_PDF) writeFileSync(process.env.SALVAR_PDF, real);
+    expect(textoReal).toContain('/BaseFont /carlito');
+    expect(textoReal.match(/\/Subtype \/Image/g)?.length).toBe(2);
+    if (process.env.SALVAR_PDF) writeFileSync(process.env.SALVAR_PDF, real);
+    // Com a fonte padrão o texto fica legível no arquivo, para conferir o conteúdo.
+    const bytes = await ler(gerarPdfLaudo(l, { comprimir: false, fonteDoModelo: false, emitidoEm: new Date('2026-10-01T12:00:00') }));
     const texto = new TextDecoder('latin1').decode(bytes);
     expect(texto.startsWith('%PDF-')).toBe(true);
     for (const t of ['Laudo', 'Maravilha 262', 'Sem crescimento', 'Staphylococcus aureus', 'Streptococcus aureus', 'ANTIBIOGRAMA', 'Oxacilina', 'amostra 10 e 11 \\(pool\\)', '93,75%', '78,125%'])
       expect(texto).toContain(t);
     expect(texto).toMatch(/Tabela 3: Resultado microbiol.gico das 11 amostras/);
-    if (process.env.SALVAR_PDF) writeFileSync(process.env.SALVAR_PDF, bytes);
   });
 });
