@@ -195,3 +195,13 @@
   font-weight: 800;
   letter-spacing: -0.04em;
 }
+
+/* Tubo composto: o vet marca só os tetos que entram no tubo. */
+.composto-tetos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.composto-tetos .rotulo-grupo {
+  margin: 0;
+}

@@ -6,7 +6,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { uuidDeTexto } from '../src/lib/uuid';
-import { ANTIBIOTICOS_PADRAO, CATEGORIAS_ANIMAL, MICRORGANISMOS_PADRAO } from '../src/modules/mastite/constantes';
+import { ANTIBIOTICOS_PADRAO, CATEGORIAS_ANIMAL, CATEGORIAS_CABRA, MICRORGANISMOS_PADRAO } from '../src/modules/mastite/constantes';
 import { REGRAS_PADRAO, idRegraPadrao } from '../src/modules/mastite/regras-padrao';
 
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
@@ -16,7 +16,7 @@ const itens: string[] = [];
 for (const [tipo, nomes] of [
   ['microrganismo', MICRORGANISMOS_PADRAO],
   ['antibiotico', ANTIBIOTICOS_PADRAO],
-  ['categoria', CATEGORIAS_ANIMAL],
+  ['categoria', [...CATEGORIAS_ANIMAL, ...CATEGORIAS_CABRA]],
 ] as const) {
   nomes.forEach((nome, i) => itens.push(`(${q(uuidDeTexto(`catalogo:${tipo}:${nome}`))}::uuid, ${q(tipo)}, ${q(nome)}, ${i + 1})`));
 }

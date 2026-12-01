@@ -64,6 +64,8 @@ create table if not exists animal (
   versao bigint not null default nextval('sync_seq'), excluido_em timestamptz, propriedade_id uuid,
   identificacao text not null, raca text, categoria text, data_ultimo_parto date, ativo boolean not null default true
 );
+-- Espécie do animal: 'vaca' (4 tetos) ou 'cabra' (2 tetos). Vazio = vaca.
+alter table animal add column if not exists especie text;
 
 create table if not exists visita (
   id uuid primary key, organizacao_id uuid not null references organizacao(id),
@@ -616,7 +618,10 @@ language sql security definer set search_path = public as $$
     ('29b03ddb-1838-5514-bb94-d2190cf43682'::uuid, 'categoria', 'Vaca em lactação', 1),
     ('f641eda5-09c1-5b00-9a8f-76f7782e845a'::uuid, 'categoria', 'Vaca seca', 2),
     ('f0b5899f-582b-5bc2-865a-f7151848a148'::uuid, 'categoria', 'Novilha', 3),
-    ('e23050e5-cb9f-5014-b311-706f91b78b0e'::uuid, 'categoria', 'Bezerra', 4)
+    ('e23050e5-cb9f-5014-b311-706f91b78b0e'::uuid, 'categoria', 'Bezerra', 4),
+    ('57bd290d-2cdb-5b3c-8fa9-3cf378215baa'::uuid, 'categoria', 'Cabra em lactação', 5),
+    ('dc53a6fb-4a62-5c88-864c-257de10e3522'::uuid, 'categoria', 'Cabra seca', 6),
+    ('77eb0476-b2ab-5033-b358-f10c65406061'::uuid, 'categoria', 'Cabrita', 7)
   ) v(id, tipo, nome, ordem)
   on conflict (id) do nothing;
   insert into regra (id, organizacao_id, modulo, tipo, parametros, ativa, atualizado_por)

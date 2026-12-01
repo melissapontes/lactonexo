@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import { uuidDeTexto } from '../../src/lib/uuid';
-import { ANTIBIOTICOS_PADRAO, CATEGORIAS_ANIMAL, MICRORGANISMOS_PADRAO } from '../../src/modules/mastite/constantes';
+import { ANTIBIOTICOS_PADRAO, CATEGORIAS_ANIMAL, CATEGORIAS_CABRA, MICRORGANISMOS_PADRAO } from '../../src/modules/mastite/constantes';
 import { REGRAS_PADRAO, idRegraPadrao } from '../../src/modules/mastite/regras-padrao';
 
 /** Cria no servidor os itens padrão de catálogo com os MESMOS ids que o app cria offline. */
@@ -8,7 +8,7 @@ export async function garantirCatalogoServidor(db: pg.Pool, organizacao_id: stri
   const listas: [string, string[]][] = [
     ['microrganismo', MICRORGANISMOS_PADRAO],
     ['antibiotico', ANTIBIOTICOS_PADRAO],
-    ['categoria', CATEGORIAS_ANIMAL],
+    ['categoria', [...CATEGORIAS_ANIMAL, ...CATEGORIAS_CABRA]],
   ];
   for (const [tipo, nomes] of listas) {
     for (const [i, nome] of nomes.entries()) {

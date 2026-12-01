@@ -1,12 +1,25 @@
-import type { Cmt, Tamis, Teto } from '../../db/tipos';
+import type { Cmt, Especie, Tamis, Teto } from '../../db/tipos';
 
+/** Tetos da vaca (padrão). */
 export const TETOS: Teto[] = ['AE', 'AD', 'PE', 'PD'];
+
+export const TETOS_ESPECIE: Record<Especie, Teto[]> = {
+  vaca: TETOS,
+  cabra: ['E', 'D'],
+};
+
+export const NOME_ESPECIE: Record<Especie, string> = { vaca: 'Vaca', cabra: 'Cabra' };
+
+/** Tetos do animal conforme a espécie (sem espécie = vaca). */
+export const tetosDe = (especie?: Especie | null): Teto[] => TETOS_ESPECIE[especie ?? 'vaca'] ?? TETOS;
 
 export const NOME_TETO: Record<Teto, string> = {
   AE: 'Anterior esquerdo',
   AD: 'Anterior direito',
   PE: 'Posterior esquerdo',
   PD: 'Posterior direito',
+  E: 'Esquerdo',
+  D: 'Direito',
 };
 
 export const GRAUS_CMT: Cmt[] = ['N', 'T', '+', '++', '+++', '++++'];
@@ -48,3 +61,10 @@ export const ANTIBIOTICOS_PADRAO = [
 ];
 
 export const CATEGORIAS_ANIMAL = ['Vaca em lactação', 'Vaca seca', 'Novilha', 'Bezerra'];
+export const CATEGORIAS_CABRA = ['Cabra em lactação', 'Cabra seca', 'Cabrita'];
+
+/** Categorias que aparecem para a espécie: as padrão da espécie e as que o vet criou. */
+export function categoriasDaEspecie(nomes: string[], especie?: Especie | null): string[] {
+  const outra = (especie ?? 'vaca') === 'cabra' ? CATEGORIAS_ANIMAL : CATEGORIAS_CABRA;
+  return nomes.filter((n) => !outra.includes(n));
+}

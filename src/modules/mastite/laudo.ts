@@ -1,7 +1,7 @@
 import { db } from '../../db/db';
 import type { Amostra, ExameTeto } from '../../db/tipos';
 import { IMPRESSO_CMT, IMPRESSO_TAMIS, TEXTO_SEM_CRESCIMENTO } from './constantes';
-import { amostrasDaVisita, antibiogramasDaVisita, examesDoAnimal, resultadosDaVisita } from './dados';
+import { amostrasDaVisita, antibiogramasDaVisita, examesDoAnimal, resultadosDaVisita, rotuloComposto } from './dados';
 import { tabela1Tamis, tabela2Cmt, tabela3Microbiologia } from './tabelas';
 
 export interface LinhaLaudo {
@@ -40,6 +40,11 @@ export async function montarLaudo(visita_id: string) {
     const ids = new Set(exames.map((e) => e.id));
     const doAnimal = amostras.filter((a) => origens.some((o) => o.amostra_id === a.id && ids.has(o.exame_teto_id)));
     const usados = new Set<string>();
+    const composto = (a: Amostra) =>
+      rotuloComposto(
+        exames.filter((e) => origens.some((o) => o.amostra_id === a.id && o.exame_teto_id === e.id)).map((e) => e.posicao ?? `teto ${e.linha}`),
+        exames.length,
+      );
     const tuboDaLinha = (e: ExameTeto): Amostra | undefined => {
       const porLinha = doAnimal.find((a) => a.linha_laudo === e.linha && !usados.has(a.id));
       if (porLinha) return porLinha;
@@ -51,7 +56,7 @@ export async function montarLaudo(visita_id: string) {
       const t = tuboDaLinha(e);
       if (t) usados.add(t.id);
       return {
-        teto: t?.tipo === 'composto' ? 'Composto' : (e.posicao ?? ''),
+        teto: t?.tipo === 'composto' ? composto(t) : (e.posicao ?? ''),
         tubo: t?.numero_tubo ?? '',
         tamis: e.tamis ? IMPRESSO_TAMIS[e.tamis] : '',
         cmt: e.cmt ? IMPRESSO_CMT[e.cmt] : '',
@@ -60,7 +65,7 @@ export async function montarLaudo(visita_id: string) {
     });
     // Compostos sem linha definida (coletados no app) entram numa linha própria do animal.
     for (const c of doAnimal.filter((a) => a.tipo === 'composto' && !usados.has(a.id))) {
-      linhas.push({ teto: 'Composto', tubo: c.numero_tubo, tamis: '', cmt: '', resultado: textoTubo.get(c.id) ?? '' });
+      linhas.push({ teto: composto(c), tubo: c.numero_tubo, tamis: '', cmt: '', resultado: textoTubo.get(c.id) ?? '' });
     }
     animais.push({ ordem: va.ordem, identificacao: animal?.identificacao ?? '?', linhas });
   }

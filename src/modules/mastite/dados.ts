@@ -1,8 +1,8 @@
 import { db } from '../../db/db';
-import type { Amostra, Cultura, ExameTeto, TipoCatalogo, Visita } from '../../db/tipos';
+import type { Amostra, Cultura, Especie, ExameTeto, TipoCatalogo, Visita } from '../../db/tipos';
 import { salvar } from '../../sync/mutacoes';
 import { uuidDeTexto } from '../../lib/uuid';
-import { ANTIBIOTICOS_PADRAO, CATEGORIAS_ANIMAL, MICRORGANISMOS_PADRAO, TETOS } from './constantes';
+import { ANTIBIOTICOS_PADRAO, CATEGORIAS_ANIMAL, CATEGORIAS_CABRA, MICRORGANISMOS_PADRAO, tetosDe } from './constantes';
 import type { ResultadoTubo } from './tabelas';
 
 const ativo = <T extends { excluido_em: string | null }>(r: T) => !r.excluido_em;
@@ -21,7 +21,7 @@ export async function garantirCatalogo() {
   const listas: [TipoCatalogo, string[]][] = [
     ['microrganismo', MICRORGANISMOS_PADRAO],
     ['antibiotico', ANTIBIOTICOS_PADRAO],
-    ['categoria', CATEGORIAS_ANIMAL],
+    ['categoria', [...CATEGORIAS_ANIMAL, ...CATEGORIAS_CABRA]],
   ];
   const agora = new Date().toISOString();
   for (const [tipo, nomes] of listas) {
@@ -42,6 +42,15 @@ export async function garantirCatalogo() {
       })),
     );
   }
+  // Categorias de cabra (chegaram depois): entram uma vez; se o vet excluir, não voltam.
+  for (const [i, nome] of CATEGORIAS_CABRA.entries()) {
+    const id = uuidDeTexto(`catalogo:categoria:${nome}`);
+    if (await db.catalogo_item.get(id)) continue;
+    await db.catalogo_item.put({
+      id, organizacao_id: 'padrao', criado_em: agora, atualizado_em: agora, atualizado_por: 'sistema',
+      versao: 0, excluido_em: null, tipo: 'categoria', nome, ordem: CATEGORIAS_ANIMAL.length + i + 1, ativo: true,
+    });
+  }
 }
 
 export async function itensCatalogo(tipo: TipoCatalogo, incluirInativos = false) {
@@ -61,7 +70,7 @@ export async function criarVisita(propriedade_id: string, data: string, veterina
   return salvar('visita', { propriedade_id, data, veterinario_id, instituicao, status: 'em_campo' } satisfies Partial<Visita>);
 }
 
-/** Adiciona o animal à visita com os 4 tetos rotulados (AE, AD, PE, PD) e sem resultados. */
+/** Adiciona o animal à visita com os tetos da espécie rotulados (vaca: AE, AD, PE, PD; cabra: E, D) e sem resultados. */
 export async function adicionarAnimalNaVisita(visita_id: string, animal_id: string): Promise<string> {
   // A visita só recebe animais da propriedade dela. O mesmo animal pode estar em várias visitas, uma vez em cada.
   const [visita, animal] = await Promise.all([db.visita.get(visita_id), db.animal.get(animal_id)]);
@@ -73,10 +82,34 @@ export async function adicionarAnimalNaVisita(visita_id: string, animal_id: stri
   if (ja) return ja.id;
   const ordem = atuais.reduce((m, v) => Math.max(m, v.ordem), 0) + 1;
   const va = await salvar('visita_animal', { visita_id, animal_id, ordem });
-  for (const [i, posicao] of TETOS.entries()) {
-    await salvar('exame_teto', { visita_animal_id: va, posicao, linha: i + 1, tamis: null, cmt: null } satisfies Partial<ExameTeto>);
-  }
+  await criarTetos(va, animal.especie);
   return va;
+}
+
+async function criarTetos(visita_animal_id: string, especie?: Especie) {
+  for (const [i, posicao] of tetosDe(especie).entries()) {
+    await salvar('exame_teto', { visita_animal_id, posicao, linha: i + 1, tamis: null, cmt: null } satisfies Partial<ExameTeto>);
+  }
+}
+
+/**
+ * Muda a espécie do animal. Nas visitas em que o animal ainda não tem nada preenchido
+ * (nenhum Tamis, CMT ou tubo), os tetos passam a ser os da nova espécie. Exames já feitos não mudam.
+ */
+export async function mudarEspecie(animal_id: string, especie: Especie) {
+  await salvar('animal', { id: animal_id, especie });
+  const vas = await db.visita_animal.where('animal_id').equals(animal_id).filter(ativo).toArray();
+  const agora = new Date().toISOString();
+  for (const va of vas) {
+    const exames = await examesDoAnimal(va.id);
+    const posicoes = tetosDe(especie);
+    if (exames.length === posicoes.length && exames.every((e, i) => e.posicao === posicoes[i])) continue;
+    if (exames.some((e) => e.tamis || e.cmt)) continue;
+    const ids = new Set(exames.map((e) => e.id));
+    if (await db.amostra_origem.filter((o) => ativo(o) && ids.has(o.exame_teto_id)).count()) continue;
+    for (const e of exames) await salvar('exame_teto', { id: e.id, excluido_em: agora });
+    await criarTetos(va.id, especie);
+  }
 }
 
 export async function examesDoAnimal(visita_animal_id: string) {
@@ -165,6 +198,15 @@ export async function antibiogramasDaVisita(visita_id: string) {
     });
   }
   return out.sort((a, b) => a.tubos[0]?.localeCompare(b.tubos[0] ?? '', 'pt-BR', { numeric: true }) ?? 0);
+}
+
+/**
+ * Rótulo do tubo composto: "Composto" quando junta todos os tetos do animal,
+ * senão "Composto (AE, AD, PE)" com os tetos incluídos.
+ */
+export function rotuloComposto(tetosDoTubo: (string | null)[], tetosDoAnimal: number): string {
+  if (!tetosDoTubo.length || tetosDoTubo.length >= tetosDoAnimal) return 'Composto';
+  return `Composto (${tetosDoTubo.map((t) => t ?? '?').join(', ')})`;
 }
 
 /** "amostra 1", "amostra 8 e 9 (pool)", "amostra 1, 2 e 3 (pool)". */

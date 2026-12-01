@@ -6,7 +6,7 @@ import { db } from '../../db/db';
 import type { ResultadoAntibiograma } from '../../db/tipos';
 import { Escolha } from '../../components/Campos';
 import { TEXTO_SEM_CRESCIMENTO } from '../../modules/mastite/constantes';
-import { antibiogramasDaVisita, definirCultura, itensCatalogo, rotuloAmostras } from '../../modules/mastite/dados';
+import { antibiogramasDaVisita, definirCultura, itensCatalogo, rotuloAmostras, rotuloComposto } from '../../modules/mastite/dados';
 import { excluir, salvar } from '../../sync/mutacoes';
 import { CabecalhoVisita } from './CabecalhoVisita';
 
@@ -27,10 +27,12 @@ export function Laboratorio() {
         const exames = (await db.exame_teto.bulkGet(origens.map((o) => o.exame_teto_id))).filter(Boolean);
         const va = exames[0] ? await db.visita_animal.get(exames[0].visita_animal_id) : undefined;
         const animal = va ? await db.animal.get(va.animal_id) : undefined;
+        const doAnimal = va ? await db.exame_teto.where('visita_animal_id').equals(va.id).filter((e) => !e.excluido_em).count() : 0;
+        const nomes = exames.sort((x, y) => x!.linha - y!.linha).map((e) => e!.posicao ?? `teto ${e!.linha}`);
         const culturas = await db.cultura.where('amostra_id').equals(a.id).filter((c) => !c.excluido_em).toArray();
         return {
           ...a,
-          origem: `${animal?.identificacao ?? '?'} · ${a.tipo === 'composto' ? 'Composto' : exames.map((e) => e!.posicao ?? `teto ${e!.linha}`).join(', ')}`,
+          origem: `${animal?.identificacao ?? '?'} · ${a.tipo === 'composto' ? rotuloComposto(nomes, doAnimal) : nomes.join(', ')}`,
           agentes: culturas.filter((c) => c.microrganismo_id).map((c) => c.microrganismo_id!),
           semCrescimento: culturas.some((c) => c.sem_crescimento),
         };

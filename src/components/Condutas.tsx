@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import type { Conduta, Teto, TipoConduta } from '../db/tipos';
-import { TETOS } from '../modules/mastite/constantes';
+import { tetosDe } from '../modules/mastite/constantes';
 import { registrarConduta, type Sugestao } from '../modules/mastite/regras';
 import { salvar } from '../sync/mutacoes';
 import { formatarData } from '../lib/datas';
@@ -31,6 +31,10 @@ export function FormConduta({ visitaAnimalId, origem, aoTerminar }: { visitaAnim
   const [tipo, setTipo] = useState<TipoConduta>(origem?.conduta_sugerida ?? 'tratamento');
   const [teto, setTeto] = useState<'' | Teto>(origem?.teto ?? '');
   const [dataRevisita, setDataRevisita] = useState('');
+  const tetos = useLiveQuery(async () => {
+    const va = await db.visita_animal.get(visitaAnimalId);
+    return tetosDe(va ? (await db.animal.get(va.animal_id))?.especie : undefined);
+  }, [visitaAnimalId]);
   return (
     <form
       className="form"
@@ -70,7 +74,7 @@ export function FormConduta({ visitaAnimalId, origem, aoTerminar }: { visitaAnim
         <input type="hidden" name="teto" value={teto} />
         <CampoEscolha<'' | Teto>
           rotulo="Teto"
-          opcoes={['', ...TETOS]}
+          opcoes={['', ...(tetos ?? [])]}
           valor={teto}
           rotuloOpcao={(t) => t || 'Animal todo'}
           classe="escolha-teto"

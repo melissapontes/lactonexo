@@ -5,7 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import type { Cmt, ExameTeto, Tamis, Teto } from '../../db/tipos';
 import { Escolha } from '../../components/Campos';
-import { GRAUS_CMT, IMPRESSO_CMT, IMPRESSO_TAMIS, NOME_TETO, TETOS } from '../../modules/mastite/constantes';
+import { GRAUS_CMT, IMPRESSO_CMT, IMPRESSO_TAMIS, NOME_TETO, tetosDe } from '../../modules/mastite/constantes';
 import { registrarTubo } from '../../modules/mastite/dados';
 import { salvar } from '../../sync/mutacoes';
 import { FotosDo } from '../../components/Fotos';
@@ -62,9 +62,13 @@ export function AnimalVisita() {
   const [sel, setSel] = useState(0);
   const [tubo, setTubo] = useState('');
   const [avisoTubo, setAvisoTubo] = useState('');
+  const [compostoAberto, setCompostoAberto] = useState(false);
+  const [doComposto, setDoComposto] = useState<string[]>([]);
   useEffect(() => {
     setPasso(0);
     setSel(0);
+    setCompostoAberto(false);
+    setDoComposto([]);
   }, [va]);
   useEffect(() => {
     if (animal && visita) document.title = tituloPagina(`${animal.identificacao} · ${formatarData(visita.data)}`);
@@ -92,16 +96,28 @@ export function AnimalVisita() {
     if (!tubo.trim()) return;
     const atual = exames[sel];
     if (!atual && !composto) return;
-    const r = await registrarTubo(id, tubo, composto ? exames.map((e) => e.id) : [atual.id], composto ? 'composto' : 'teto');
+    // Composto: só os tetos que o vet marcou, na ordem do animal.
+    const ids = composto ? exames.filter((e) => doComposto.includes(e.id)).map((e) => e.id) : [atual.id];
+    if (!ids.length) return;
+    const r = await registrarTubo(id, tubo, ids, composto ? 'composto' : 'teto');
     if (r.duplicado) setAvisoTubo(`O tubo ${tubo} já existe nesta visita. Use outro número.`);
     else {
       setAvisoTubo('');
       setTubo('');
+      if (composto) {
+        setCompostoAberto(false);
+        setDoComposto([]);
+      }
     }
   };
+  const marcarNoComposto = (exameId: string) =>
+    setDoComposto((atual) => (atual.includes(exameId) ? atual.filter((x) => x !== exameId) : [...atual, exameId]));
 
   const tubosDoTeto = (exameId: string) => tubos?.filter((t) => t.tipo === 'teto' && t.exames.includes(exameId)) ?? [];
   const compostos = tubos?.filter((t) => t.tipo === 'composto') ?? [];
+  const tetosDoComposto = (t: { exames: string[] }) =>
+    exames.filter((e) => t.exames.includes(e.id)).map(rotuloLinha).join(', ');
+  const textoCompostos = compostos.map((c) => `tubo ${c.numero_tubo} (${tetosDoComposto(c)})`).join('; ');
   const semRotulo = exames.some((e) => !e.posicao);
   const concluir = () => navegar(proximo ? `/visitas/${id}/animal/${proximo}` : `/visitas/${id}`);
 
@@ -138,7 +154,7 @@ export function AnimalVisita() {
               {semRotulo && (
                 <Escolha<Teto>
                   rotulo={`Posição do teto ${e.linha}`}
-                  opcoes={TETOS}
+                  opcoes={tetosDe(animal?.especie)}
                   valor={e.posicao}
                   aoEscolher={(posicao) => void salvar('exame_teto', { id: e.id, posicao })}
                 />
@@ -208,12 +224,49 @@ export function AnimalVisita() {
             <button type="button" className="botao" disabled={!tubo.trim()} onClick={() => void coletar(false)}>
               Tubo deste teto
             </button>
-            <button type="button" className="botao" disabled={!tubo.trim()} onClick={() => void coletar(true)}>
+            <button
+              type="button"
+              className="botao"
+              aria-expanded={compostoAberto}
+              onClick={() => setCompostoAberto((v) => !v)}
+              data-testid="abrir-composto"
+            >
               Tubo composto
             </button>
           </div>
+          {compostoAberto && (
+            <div className="cartao composto-tetos" data-testid="composto-tetos">
+              <p className="rotulo-grupo" id="t-composto">Tetos do tubo composto</p>
+              <div className="escolha escolha-texto" role="group" aria-labelledby="t-composto">
+                {exames.map((e) => {
+                  const marcado = doComposto.includes(e.id);
+                  return (
+                    <button
+                      key={e.id}
+                      type="button"
+                      className={`botao escolha-op ${marcado ? 'marcado' : ''}`}
+                      aria-pressed={marcado}
+                      onClick={() => marcarNoComposto(e.id)}
+                      data-testid={`composto-${rotuloLinha(e)}`}
+                    >
+                      {rotuloLinha(e)}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                className="botao botao-primario"
+                disabled={!tubo.trim() || !doComposto.length}
+                onClick={() => void coletar(true)}
+                data-testid="salvar-composto"
+              >
+                Salvar tubo composto
+              </button>
+            </div>
+          )}
           {avisoTubo && <p className="mensagem-erro" role="alert">{avisoTubo}</p>}
-          {compostos.length > 0 && <p className="suave" style={{ margin: 0 }}>Composto: {compostos.map((c) => `tubo ${c.numero_tubo}`).join(', ')}</p>}
+          {compostos.length > 0 && <p className="suave" style={{ margin: 0 }} data-testid="compostos">Composto: {textoCompostos}</p>}
           {exames[sel] && (
             <>
               <p className="rotulo-grupo">Fotos do teto {rotuloLinha(exames[sel])}</p>
@@ -251,7 +304,7 @@ export function AnimalVisita() {
               </li>
             ))}
           </ul>
-          {compostos.length > 0 && <p className="suave" style={{ margin: 0 }}>Composto: {compostos.map((c) => `tubo ${c.numero_tubo}`).join(', ')}</p>}
+          {compostos.length > 0 && <p className="suave" style={{ margin: 0 }}>Composto: {textoCompostos}</p>}
           <p style={{ margin: 0 }}>
             <strong>Conduta:</strong> {condutas?.length ? condutas.map(descreverConduta).join('; ') : <span className="suave">nenhuma</span>}
           </p>

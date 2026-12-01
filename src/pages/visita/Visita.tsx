@@ -82,7 +82,22 @@ export function Visita() {
             const identificacao = novo.trim();
             if (!identificacao) return;
             const existente = await db.animal.where('[propriedade_id+identificacao]').equals([v.propriedade_id, identificacao]).filter((a) => !a.excluido_em).first();
-            const animal_id = existente?.id ?? (await salvar('animal', { propriedade_id: v.propriedade_id, identificacao, categoria: 'Vaca em lactação', ativo: true }));
+            // Animal novo digitado na visita: mesma espécie do último animal cadastrado na propriedade (vaca se não houver).
+            const ultimo = existente
+              ? undefined
+              : (await db.animal.where('propriedade_id').equals(v.propriedade_id).filter((a) => !a.excluido_em).toArray()).sort((a, b) =>
+                  b.criado_em.localeCompare(a.criado_em),
+                )[0];
+            const especie = ultimo?.especie ?? 'vaca';
+            const animal_id =
+              existente?.id ??
+              (await salvar('animal', {
+                propriedade_id: v.propriedade_id,
+                identificacao,
+                especie,
+                categoria: especie === 'cabra' ? 'Cabra em lactação' : 'Vaca em lactação',
+                ativo: true,
+              }));
             setNovo('');
             await incluir(animal_id);
           }}
