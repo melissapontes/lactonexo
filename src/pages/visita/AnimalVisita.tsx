@@ -93,7 +93,18 @@ export function AnimalVisita() {
           : passo > n;
 
   const coletar = async (composto: boolean) => {
-    if (!tubo.trim()) return;
+    if (!tubo.trim()) {
+      // O botão Salvar do composto fica sempre ativo: sem número, só lembra de digitar.
+      if (composto) {
+        setAvisoTubo('Digite o nº do tubo.');
+        document.getElementById('numero-tubo')?.focus();
+      }
+      return;
+    }
+    if (composto && !doComposto.length) {
+      setAvisoTubo('Marque os tetos do tubo.');
+      return;
+    }
     const atual = exames[sel];
     if (!atual && !composto) return;
     // Composto: só os tetos que o vet marcou, na ordem do animal.
@@ -110,8 +121,10 @@ export function AnimalVisita() {
       }
     }
   };
-  const marcarNoComposto = (exameId: string) =>
+  const marcarNoComposto = (exameId: string) => {
+    setAvisoTubo('');
     setDoComposto((atual) => (atual.includes(exameId) ? atual.filter((x) => x !== exameId) : [...atual, exameId]));
+  };
 
   const tubosDoTeto = (exameId: string) => tubos?.filter((t) => t.tipo === 'teto' && t.exames.includes(exameId)) ?? [];
   const compostos = tubos?.filter((t) => t.tipo === 'composto') ?? [];
@@ -218,7 +231,16 @@ export function AnimalVisita() {
           </div>
           <label className="campo">
             Nº do tubo
-            <input inputMode="numeric" value={tubo} onChange={(e) => setTubo(e.target.value)} autoComplete="off" />
+            <input
+              id="numero-tubo"
+              inputMode="numeric"
+              value={tubo}
+              onChange={(e) => {
+                setTubo(e.target.value);
+                setAvisoTubo('');
+              }}
+              autoComplete="off"
+            />
           </label>
           <div className="form-linha">
             <button type="button" className="botao" disabled={!tubo.trim()} onClick={() => void coletar(false)}>
@@ -257,11 +279,10 @@ export function AnimalVisita() {
               <button
                 type="button"
                 className="botao botao-primario"
-                disabled={!tubo.trim() || !doComposto.length}
                 onClick={() => void coletar(true)}
                 data-testid="salvar-composto"
               >
-                Salvar tubo composto
+                Salvar
               </button>
             </div>
           )}
