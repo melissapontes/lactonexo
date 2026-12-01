@@ -48,17 +48,15 @@ test('duas visitas com CMT alto geram sugestão; o vet registra a conduta e vê 
 
   const sug = page.getByTestId('sugestao').filter({ hasText: 'Teto AE com CMT ++ ou mais em 2 visitas seguidas' });
   await expect(sug).toBeVisible();
-  await sug.getByRole('button', { name: 'Registrar conduta' }).click();
+  await sug.getByRole('button', { name: 'Conduta', exact: true }).click();
   await sug.getByLabel('Produto').fill('Cefalosporina intramamária');
   await sug.getByRole('button', { name: 'Salvar conduta' }).click();
   await expect(page.getByTestId('sugestao').filter({ hasText: 'Teto AE com CMT' })).toHaveCount(0);
   await page.getByRole('button', { name: /Ver respondidas/ }).click();
   await expect(page.getByTestId('sugestao').filter({ hasText: 'Teto AE com CMT' })).toHaveAttribute('data-estado', 'conduta_registrada');
 
-  // Dispensar a sugestão de revisita.
-  const rev = page.getByTestId('sugestao').filter({ hasText: 'Revisitar até' });
-  await rev.getByRole('button', { name: 'Sem conduta' }).click();
-  await expect(page.getByTestId('sugestao').filter({ hasText: 'Revisitar até' })).toHaveAttribute('data-estado', 'dispensado');
+  // Sem botão de dispensar: a sugestão sem conduta só sai com um novo exame do animal.
+  await expect(page.getByTestId('sugestao').filter({ hasText: 'Revisitar até' }).getByRole('button')).toHaveText(['Conduta']);
 
   // Histórico do animal: gráficos por teto e a conduta na linha do tempo.
   await page.getByRole('link', { name: 'Mimosa' }).first().click();
@@ -73,6 +71,6 @@ test('duas visitas com CMT alto geram sugestão; o vet registra a conduta e vê 
   await caixa.click();
   await expect(caixa).not.toBeChecked();
   await page.goto(urlProp + '/painel');
-  await page.getByRole('button', { name: /Ver respondidas/ }).click();
+  await expect(page.getByTestId('sugestao').filter({ hasText: 'Revisitar até' })).toBeVisible();
   await expect(page.getByTestId('sugestao').filter({ hasText: 'Teto AE com CMT' })).toHaveCount(0);
 });
