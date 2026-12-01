@@ -1,11 +1,11 @@
 import { db } from '../../db/db';
-import type { Alerta, Conduta, Regra, ResultadoAntibiograma, Teto } from '../../db/tipos';
+import type { Alerta, Cmt, Conduta, Regra, ResultadoAntibiograma, Teto } from '../../db/tipos';
 import { REGRAS_PADRAO, idRegraPadrao, type ParametrosRegra, type TipoRegra } from './regras-padrao';
 import { uuidDeTexto } from '../../lib/uuid';
 import { formatarData } from '../../lib/datas';
 import { salvar } from '../../sync/mutacoes';
-import { cmtAoMenos, ehClinica } from './painel';
-import type { AnimalHist, HistoricoPropriedade } from './historico';
+import { cmtAoMenos, ehClinica, grauCmt } from './painel';
+import type { AnimalHist, HistoricoPropriedade, TetoHist } from './historico';
 
 /**
  * Apoio à decisão: as regras só SUGEREM. Nada é decidido sozinho.
@@ -169,9 +169,12 @@ function avaliarAnimal(regra: Regra, a: AnimalHist, hoje: string): Sugestao[] {
           id: idSugestao(regra.tipo, a.animal_id, ultima.visita.id),
           visita_id: ultima.visita.id,
           visita_animal_id: ultima.visita_animal_id,
-          mensagem: `Revisitar até ${formatarData(quando)}. ${agruparAchados(
-            alterados.map((t) => ({ teto: t.posicao ?? `teto ${t.linha}`, achado: ehClinica(t) ? 'Tamis (caneca) +' : `CMT ${t.cmt}` })),
-          )} na visita de ${formatarData(ultima.visita.data)}.`,
+          // Uma linha por teste (Melissa, 2026-12-01).
+          mensagem: [
+            `Revisitar até ${formatarData(quando)}`,
+            ...linhasPorTeste(alterados, p.grau_minimo),
+            `Visita de ${formatarData(ultima.visita.data)}`,
+          ].join('\n'),
           conduta_sugerida: 'revisita',
         });
       }
@@ -186,11 +189,20 @@ function listaE(itens: string[]): string {
   return itens.length < 2 ? (itens[0] ?? '') : `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
 }
 
-/** Junta os tetos com o mesmo achado: "Tamis (caneca) + em AE, AD e PD; CMT ++ em PE". */
-function agruparAchados(tetos: { teto: string; achado: string }[]): string {
-  const grupos = new Map<string, string[]>();
-  for (const t of tetos) grupos.set(t.achado, [...(grupos.get(t.achado) ?? []), t.teto]);
-  return [...grupos].map(([achado, ts]) => `${achado} em ${listaE(ts)}`).join('; ');
+/**
+ * Uma linha por teste, com os tetos juntos:
+ * "Tamis (caneca) + em AE, AD e PD" e "CMT +++ em AE · CMT ++ em PE".
+ */
+function linhasPorTeste(tetos: TetoHist[], grauMinimo: Cmt): string[] {
+  const nome = (t: TetoHist) => t.posicao ?? `teto ${t.linha}`;
+  const linhas: string[] = [];
+  const tamis = tetos.filter(ehClinica).map(nome);
+  if (tamis.length) linhas.push(`Tamis (caneca) + em ${listaE(tamis)}`);
+  const porGrau = new Map<Cmt, string[]>();
+  for (const t of tetos) if (t.cmt && cmtAoMenos(t.cmt, grauMinimo)) porGrau.set(t.cmt, [...(porGrau.get(t.cmt) ?? []), nome(t)]);
+  const graus = [...porGrau].sort((a, b) => grauCmt(b[0]) - grauCmt(a[0]));
+  if (graus.length) linhas.push(graus.map(([g, ts]) => `CMT ${g} em ${listaE(ts)}`).join(' · '));
+  return linhas;
 }
 
 /** Avalia as regras ativas sobre o histórico. Função pura. */

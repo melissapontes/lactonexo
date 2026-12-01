@@ -26,7 +26,7 @@ function comResultados(texto: string) {
 
 const ROTULO_ESTADO: Record<EstadoSugestao, string> = {
   aberta: 'Aberta',
-  dispensado: 'Dispensada',
+  dispensado: 'Ignorada',
   conduta_registrada: 'Conduta registrada',
 };
 
@@ -56,13 +56,17 @@ export function ListaSugestoes({ sugestoes, mostrarAnimal = false }: { sugestoes
               {mostrarAnimal && s.estado !== 'aberta' ? ' · ' : null}
               {s.estado !== 'aberta' ? ROTULO_ESTADO[s.estado] : null}
             </span>
-            <p className="sugestao-texto">{comResultados(s.mensagem)}</p>
+            <p className="sugestao-texto">
+              {s.mensagem.split('\n').map((linha, i) => (
+                <span key={i} className="sugestao-linha">{comResultados(linha)}</span>
+              ))}
+            </p>
             {conduta === s.id ? (
               <FormConduta visitaAnimalId={s.visita_animal_id} origem={s} aoTerminar={() => setConduta(null)} />
             ) : s.estado === 'aberta' ? (
               <div className="sugestao-acoes">
                 <button type="button" className="botao botao-pequeno botao-marca" onClick={() => setConduta(s.id)}>Registrar conduta</button>
-                <button type="button" className="botao botao-pequeno" onClick={() => void dispensarSugestao(s)}>Dispensar</button>
+                <button type="button" className="botao botao-pequeno" onClick={() => void dispensarSugestao(s)}>Ignorar</button>
               </div>
             ) : (
               s.estado === 'dispensado' && (
