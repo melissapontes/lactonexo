@@ -1,67 +1,79 @@
 import { useRef, useState } from 'react';
 import type { Cmt, Tamis } from '../db/tipos';
-import { GRAUS_CMT, IMPRESSO_CMT } from '../modules/mastite/constantes';
+import { GRAUS_CMT } from '../modules/mastite/constantes';
 import { formatarData } from '../lib/datas';
 import { formatarPct } from '../modules/mastite/tabelas';
 import './Graficos.css';
 
+type PontoCmt = { data: string; cmt: Cmt | null; tamis: Tamis | null };
+
 const dataCurta = (iso: string) => formatarData(iso).slice(0, 5);
 
 /**
- * Evolução do CMT de um teto ao longo das visitas. Eixo y = graus (N a ++++).
- * Tamis positivo aparece como ponto maior com anel. Toque/foco no ponto mostra o valor.
+ * Evolução do CMT de um teto ao longo das visitas. Eixo y = graus (N a ++++), todos escritos.
+ * Cada ponto traz o valor escrito ao lado; embaixo de cada data, o resultado do Tamis daquela visita.
+ * Toque/foco numa visita mostra a data e os valores por extenso.
  */
-type PontoCmt = { data: string; cmt: Cmt | null; tamis: Tamis | null };
-
-export function GraficoCmt({ titulo, pontos, largura = 180, altura = 120 }: { titulo: string; pontos: PontoCmt[]; largura?: number; altura?: number }) {
+export function GraficoCmt({ titulo, pontos, largura = 240, altura = 196 }: { titulo: string; pontos: PontoCmt[]; largura?: number; altura?: number }) {
   const [ativo, setAtivo] = useState<number | null>(null);
   const L = largura;
   const A = altura;
-  const m = { e: 34, d: 10, t: 10, b: 22 };
-  const w = L - m.e - m.d;
+  const m = { e: 46, d: 8, t: 18, b: 48 };
+  const folga = 16; // distância dos pontos às bordas da área do gráfico, para o valor escrito caber
+  const w = L - m.e - m.d - 2 * folga;
   const h = A - m.t - m.b;
-  const x = (i: number) => m.e + (pontos.length <= 1 ? w / 2 : (i * w) / (pontos.length - 1));
+  const x = (i: number) => m.e + folga + (pontos.length <= 1 ? w / 2 : (i * w) / (pontos.length - 1));
   const y = (c: Cmt) => m.t + h - (GRAUS_CMT.indexOf(c) * h) / (GRAUS_CMT.length - 1);
+  const yData = m.t + h + 18;
+  const yTamis = m.t + h + 40;
   const validos = pontos.map((p, i) => ({ ...p, i })).filter((p) => p.cmt);
   const caminho = validos.map((p, k) => `${k ? 'L' : 'M'}${x(p.i)},${y(p.cmt!)}`).join(' ');
-  const descricao = pontos.map((p) => `${formatarData(p.data)}: CMT ${p.cmt ?? 'não informado'}${p.tamis === 'positivo' ? ', Tamis +' : ''}`).join('; ');
+  const textoTamis = (t: Tamis | null) => (t === 'positivo' ? 'Tamis +' : t === 'negativo' ? 'Tamis −' : 'Tamis não informado');
+  const texto = (p: PontoCmt) => `${formatarData(p.data)}: CMT ${p.cmt ?? 'não informado'} · ${textoTamis(p.tamis)}`;
+  const todasDatas = pontos.length <= 4;
   const sel = ativo != null ? pontos[ativo] : null;
 
   return (
     <figure>
       <figcaption>{titulo}</figcaption>
-      <svg className="grafico" viewBox={`0 0 ${L} ${A}`} role="img" aria-label={`${titulo}. ${descricao}`}>
+      <svg className="grafico" viewBox={`0 0 ${L} ${A}`} role="img" aria-label={`${titulo}. ${pontos.map(texto).join('; ')}`}>
         {GRAUS_CMT.map((g) => (
           <g key={g}>
             <line className="grade" x1={m.e} x2={L - m.d} y1={y(g)} y2={y(g)} />
-            {(g === 'N' || g === '++' || g === '++++') && (
-              <text x={m.e - 6} y={y(g) + 4} textAnchor="end">{g}</text>
-            )}
+            <text x={m.e - 8} y={y(g) + 4} textAnchor="end">{g}</text>
           </g>
         ))}
-        {pontos.length > 0 && <text x={x(0)} y={A - 4} textAnchor={pontos.length > 1 ? 'start' : 'middle'}>{dataCurta(pontos[0].data)}</text>}
-        {pontos.length > 1 && <text x={x(pontos.length - 1)} y={A - 4} textAnchor="end">{dataCurta(pontos.at(-1)!.data)}</text>}
+        {pontos.map((p, i) =>
+          todasDatas || i === 0 || i === pontos.length - 1 ? (
+            <text key={i} x={x(i)} y={yData} textAnchor="middle">{dataCurta(p.data)}</text>
+          ) : null,
+        )}
+        <line className="grade" x1={m.e} x2={L - m.d} y1={yTamis - 15} y2={yTamis - 15} />
+        <text x={m.e - 8} y={yTamis} textAnchor="end">Tamis</text>
+        {pontos.map((p, i) =>
+          p.tamis ? (
+            <text key={i} className={p.tamis === 'positivo' ? 'rotulo-forte' : undefined} x={x(i)} y={yTamis} textAnchor="middle">
+              {p.tamis === 'positivo' ? '+' : '−'}
+            </text>
+          ) : null,
+        )}
         <path className="linha" d={caminho} stroke="var(--serie-1)" />
         {validos.map((p) => (
-          <circle
-            key={p.i}
-            className="ponto"
-            cx={x(p.i)}
-            cy={y(p.cmt!)}
-            r={p.tamis === 'positivo' ? 6 : 4}
-            fill={p.tamis === 'positivo' ? 'var(--cor-erro)' : 'var(--serie-1)'}
-          />
+          <g key={p.i}>
+            <circle className="ponto" cx={x(p.i)} cy={y(p.cmt!)} r={4.5} fill="var(--serie-1)" />
+            <text className="rotulo-forte" x={x(p.i)} y={y(p.cmt!) - 9} textAnchor="middle">{p.cmt}</text>
+          </g>
         ))}
         {pontos.map((p, i) => (
           <rect
             key={i}
             className="alvo"
-            x={x(i) - 12}
-            y={m.t - 6}
-            width={24}
-            height={h + 12}
+            x={x(i) - 14}
+            y={m.t - 12}
+            width={28}
+            height={A - m.t + 12}
             tabIndex={0}
-            aria-label={`${formatarData(p.data)}: CMT ${p.cmt ?? 'não informado'}`}
+            aria-label={texto(p)}
             onPointerEnter={() => setAtivo(i)}
             onPointerLeave={() => setAtivo(null)}
             onFocus={() => setAtivo(i)}
@@ -71,11 +83,7 @@ export function GraficoCmt({ titulo, pontos, largura = 180, altura = 120 }: { ti
         ))}
       </svg>
       <p className="suave" style={{ margin: 0, fontSize: '0.85rem', minHeight: '1.3em' }} aria-live="polite">
-        {sel
-          ? `${formatarData(sel.data)}: CMT ${sel.cmt ? IMPRESSO_CMT[sel.cmt] : '?'}${sel.tamis === 'positivo' ? ' · Tamis +' : ''}`
-          : pontos.length
-            ? `Última: CMT ${pontos.at(-1)!.cmt ? IMPRESSO_CMT[pontos.at(-1)!.cmt!] : '?'}`
-            : ''}
+        {sel ? texto(sel) : ''}
       </p>
     </figure>
   );
@@ -114,7 +122,7 @@ export function CarrosselCmt({ series }: { series: { titulo: string; pontos: Pon
       <div className="carrossel-trilho" ref={trilho} onScroll={aoRolar}>
         {series.map((s, i) => (
           <div key={s.titulo} className="carrossel-cartao" role="group" aria-roledescription="slide" aria-label={`${s.titulo}, ${i + 1} de ${series.length}`}>
-            <GraficoCmt titulo={s.titulo} pontos={s.pontos} largura={240} altura={150} />
+            <GraficoCmt titulo={s.titulo} pontos={s.pontos} />
           </div>
         ))}
       </div>
