@@ -26,7 +26,7 @@ function comResultados(texto: string) {
 
 const ROTULO_ESTADO: Record<EstadoSugestao, string> = {
   aberta: 'Aberta',
-  dispensado: 'Ignorada',
+  dispensado: 'Sem conduta',
   conduta_registrada: 'Conduta registrada',
 };
 
@@ -64,9 +64,19 @@ export function ListaSugestoes({ sugestoes, mostrarAnimal = false }: { sugestoes
             {conduta === s.id ? (
               <FormConduta visitaAnimalId={s.visita_animal_id} origem={s} aoTerminar={() => setConduta(null)} />
             ) : s.estado === 'aberta' ? (
-              <div className="sugestao-acoes">
-                <button type="button" className="botao botao-pequeno botao-marca" onClick={() => setConduta(s.id)}>Registrar conduta</button>
-                <button type="button" className="botao botao-pequeno" onClick={() => void dispensarSugestao(s)}>Ignorar</button>
+              <div className="sugestao-acoes acoes-circulo">
+                <span className="acao-com-legenda">
+                  <button type="button" className="botao botao-primario botao-circulo" aria-label="Registrar conduta" onClick={() => setConduta(s.id)}>
+                    <span aria-hidden="true">✓</span>
+                  </button>
+                  <span aria-hidden="true">Registrar conduta</span>
+                </span>
+                <span className="acao-com-legenda">
+                  <button type="button" className="botao botao-circulo botao-fechar" aria-label="Sem conduta" onClick={() => void dispensarSugestao(s)}>
+                    <span aria-hidden="true">✕</span>
+                  </button>
+                  <span aria-hidden="true">Sem conduta</span>
+                </span>
               </div>
             ) : (
               s.estado === 'dispensado' && (
