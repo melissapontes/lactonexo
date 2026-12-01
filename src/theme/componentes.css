@@ -774,3 +774,14 @@ body::after {
   -webkit-overflow-scrolling: touch;
   max-width: 100%;
 }
+
+/* Subtítulo "Vacas" / "Cabras" quando a lista tem as duas espécies. */
+.grupo-especie {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--cor-texto-suave, inherit);
+}

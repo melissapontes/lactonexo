@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { tituloPagina } from '../config/app';
@@ -17,7 +17,7 @@ import { useSugestoes } from '../components/Sugestoes';
 import { Fab } from '../components/Fab';
 import { NaoEncontrado } from '../components/ErroTela';
 import type { Especie } from '../db/tipos';
-import { categoriasDaEspecie, NOME_ESPECIE } from '../modules/mastite/constantes';
+import { categoriasDaEspecie, gruposPorEspecie, NOME_ESPECIE } from '../modules/mastite/constantes';
 
 const STATUS: Record<string, string> = {
   em_campo: 'Em campo',
@@ -247,16 +247,25 @@ export function Propriedade() {
         {animalSalvo && novoAnimalAberto && !aviso && (
           <p className="suave" role="status" data-testid="animal-salvo" style={{ margin: '8px 0 0', color: 'var(--cor-ok)' }}>✓ {animalSalvo}</p>
         )}
-        <ul className="lista-cartoes" aria-label="Animais">
-          {animais?.map((a) => (
-            <li key={a.id} className="cartao">
-              <Link to={`/animais/${a.id}`} className="cartao-link">
-                <strong>{a.identificacao}</strong>
-                <span className="suave">{[a.especie === 'cabra' ? 'Cabra' : '', a.categoria, a.raca].filter(Boolean).join(' · ') || '—'}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {gruposPorEspecie(animais ?? [], (a) => a.especie).map((g) => (
+          <Fragment key={g.titulo ?? 'todos'}>
+            {g.titulo && (
+              <h3 className="grupo-especie">
+                {g.titulo} <span className="contagem">{g.itens.length}</span>
+              </h3>
+            )}
+            <ul className="lista-cartoes" aria-label={g.titulo ?? 'Animais'}>
+              {g.itens.map((a) => (
+                <li key={a.id} className="cartao">
+                  <Link to={`/animais/${a.id}`} className="cartao-link">
+                    <strong>{a.identificacao}</strong>
+                    <span className="suave">{[a.categoria, a.raca].filter(Boolean).join(' · ') || '—'}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Fragment>
+        ))}
       </section>
     </main>
   );

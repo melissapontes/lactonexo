@@ -10,6 +10,20 @@ export const TETOS_ESPECIE: Record<Especie, Teto[]> = {
 
 export const NOME_ESPECIE: Record<Especie, string> = { vaca: 'Vaca', cabra: 'Cabra' };
 
+/**
+ * Separa uma lista de animais por espécie (Vacas, depois Cabras), mantendo a ordem.
+ * Com uma só espécie volta um grupo sem título: a lista fica como sempre foi.
+ */
+export function gruposPorEspecie<T>(itens: T[], especieDe: (i: T) => Especie | null | undefined): { titulo: string | null; itens: T[] }[] {
+  const vacas = itens.filter((i) => (especieDe(i) ?? 'vaca') !== 'cabra');
+  const cabras = itens.filter((i) => especieDe(i) === 'cabra');
+  if (!vacas.length || !cabras.length) return [{ titulo: null, itens }];
+  return [
+    { titulo: 'Vacas', itens: vacas },
+    { titulo: 'Cabras', itens: cabras },
+  ];
+}
+
 /** Tetos do animal conforme a espécie (sem espécie = vaca). */
 export const tetosDe = (especie?: Especie | null): Teto[] => TETOS_ESPECIE[especie ?? 'vaca'] ?? TETOS;
 
