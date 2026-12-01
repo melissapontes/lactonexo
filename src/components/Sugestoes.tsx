@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { carregarHistorico } from '../modules/mastite/historico';
 import { hojeISO } from '../modules/mastite/dados';
-import { avaliarRegras, comEstado, dispensarSugestao, nomeRegra, reabrirSugestao, regrasDoModulo, type EstadoSugestao, type Sugestao } from '../modules/mastite/regras';
+import { avaliarRegras, comEstado, nomeRegra, reabrirSugestao, regrasDoModulo, type EstadoSugestao, type Sugestao } from '../modules/mastite/regras';
 import { FormConduta } from './Condutas';
 
 export type SugestaoComEstado = Sugestao & { estado: EstadoSugestao };
@@ -64,19 +64,8 @@ export function ListaSugestoes({ sugestoes, mostrarAnimal = false }: { sugestoes
             {conduta === s.id ? (
               <FormConduta visitaAnimalId={s.visita_animal_id} origem={s} aoTerminar={() => setConduta(null)} />
             ) : s.estado === 'aberta' ? (
-              <div className="sugestao-acoes acoes-circulo">
-                <span className="acao-com-legenda">
-                  <button type="button" className="botao botao-primario botao-circulo" aria-label="Registrar conduta" onClick={() => setConduta(s.id)}>
-                    <span aria-hidden="true">✓</span>
-                  </button>
-                  <span aria-hidden="true">Registrar conduta</span>
-                </span>
-                <span className="acao-com-legenda">
-                  <button type="button" className="botao botao-circulo botao-fechar" aria-label="Sem conduta" onClick={() => void dispensarSugestao(s)}>
-                    <span aria-hidden="true">✕</span>
-                  </button>
-                  <span aria-hidden="true">Sem conduta</span>
-                </span>
+              <div className="sugestao-acoes">
+                <button type="button" className="botao botao-pequeno botao-marca" onClick={() => setConduta(s.id)}>Conduta</button>
               </div>
             ) : (
               s.estado === 'dispensado' && (

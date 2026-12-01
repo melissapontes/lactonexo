@@ -766,7 +766,3 @@ body::after {
   font-weight: 700;
   white-space: nowrap;
 }
-.sugestao-acoes.acoes-circulo {
-  justify-content: flex-start;
-  gap: 20px;
-}
