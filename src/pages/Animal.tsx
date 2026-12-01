@@ -6,11 +6,12 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { tituloPagina } from '../config/app';
 import { db } from '../db/db';
 import { CampoAuto, CampoEscolha, opcoesCategoria } from '../components/Campos';
-import { itensCatalogo } from '../modules/mastite/dados';
+import { itensCatalogo, mudarEspecie } from '../modules/mastite/dados';
 import { excluir, salvar } from '../sync/mutacoes';
 import { useSouDono } from '../sync/useSouDono';
 import { carregarHistorico, type AnimalHist } from '../modules/mastite/historico';
-import { IMPRESSO_CMT, IMPRESSO_TAMIS, TETOS } from '../modules/mastite/constantes';
+import { categoriasDaEspecie, IMPRESSO_CMT, IMPRESSO_TAMIS, NOME_ESPECIE, tetosDe } from '../modules/mastite/constantes';
+import type { Especie, Teto } from '../db/tipos';
 import { CarrosselCmt } from '../components/Graficos';
 import { ListaSugestoes, useSugestoes } from '../components/Sugestoes';
 import { descreverConduta } from '../components/Condutas';
@@ -48,10 +49,18 @@ export function Animal() {
       <h1>{a.identificacao}</h1>
       <section className="cartao grade-campos" aria-label="Dados do animal">
         <CampoAuto tabela="animal" id={id} campo="identificacao" valor={a.identificacao} rotulo="Identificação" obrigatorio />
+        <CampoEscolha<Especie>
+          rotulo="Espécie"
+          opcoes={['vaca', 'cabra']}
+          valor={a.especie ?? 'vaca'}
+          rotuloOpcao={(e) => NOME_ESPECIE[e]}
+          aoEscolher={(e) => e && e !== (a.especie ?? 'vaca') && void mudarEspecie(id, e)}
+          testid="especie"
+        />
         <CampoAuto tabela="animal" id={id} campo="raca" valor={a.raca} rotulo="Raça" lista={racas} />
         <CampoEscolha
           rotulo="Categoria"
-          opcoes={opcoesCategoria(categorias?.map((c) => c.nome) ?? [], a.categoria)}
+          opcoes={opcoesCategoria(categoriasDaEspecie(categorias?.map((c) => c.nome) ?? [], a.especie), a.categoria)}
           valor={a.categoria}
           podeLimpar
           aoEscolher={(c) => void salvar('animal', { id, categoria: c || undefined })}
@@ -65,7 +74,7 @@ export function Animal() {
         </h2>
         {sugestoes ? <ListaSugestoes sugestoes={sugestoes} /> : <p className="suave">Calculando…</p>}
       </section>
-      {hist && <Historico h={hist} />}
+      {hist && <Historico h={hist} tetos={tetosDe(a.especie)} />}
       {souDono && (
         <button
           type="button"
@@ -85,7 +94,7 @@ export function Animal() {
   );
 }
 
-function Historico({ h }: { h: AnimalHist }) {
+function Historico({ h, tetos }: { h: AnimalHist; tetos: Teto[] }) {
   const ent = h.entradas;
   if (!ent.length)
     return (
@@ -97,6 +106,9 @@ function Historico({ h }: { h: AnimalHist }) {
   const agentes = [...new Set(ent.flatMap((e) => e.agentes))];
   const resistencias = [...new Set(ent.flatMap((e) => e.antibiogramas.flatMap((ab) => ab.resultados.filter((r) => r.resultado === 'Resistente').map((r) => r.antibiotico))))];
   const produtos = [...new Set(ent.flatMap((e) => e.condutas.filter((c) => c.produto).map((c) => c.produto!)))];
+  // Tetos da espécie e, se a espécie mudou depois, também os tetos que aparecem nos exames antigos.
+  const posicoesExames = new Set(ent.flatMap((e) => e.tetos.map((t) => t.posicao).filter(Boolean) as Teto[]));
+  const series = [...tetos, ...[...posicoesExames].filter((p) => !tetos.includes(p))];
 
   return (
     <>
@@ -104,7 +116,7 @@ function Historico({ h }: { h: AnimalHist }) {
         <h2 id="t-evolucao">Evolução do CMT por teto</h2>
         <div data-testid="evolucao-cmt">
           <CarrosselCmt
-            series={TETOS.map((t) => ({
+            series={series.map((t) => ({
               titulo: t,
               pontos: ent.map((e) => {
                 const x = e.tetos.find((y) => y.posicao === t);

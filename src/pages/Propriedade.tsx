@@ -16,6 +16,8 @@ import { useOnline } from '../sync/useEstadoSync';
 import { useSugestoes } from '../components/Sugestoes';
 import { Fab } from '../components/Fab';
 import { NaoEncontrado } from '../components/ErroTela';
+import type { Especie } from '../db/tipos';
+import { categoriasDaEspecie, NOME_ESPECIE } from '../modules/mastite/constantes';
 
 const STATUS: Record<string, string> = {
   em_campo: 'Em campo',
@@ -53,6 +55,7 @@ export function Propriedade() {
   const categorias = useLiveQuery(() => itensCatalogo('categoria'), []);
   const [novoAnimalAberto, setNovoAnimalAberto] = useState(false);
   const [categoriaNova, setCategoriaNova] = useState('Vaca em lactação');
+  const [especieNova, setEspecieNova] = useState<Especie>('vaca');
   const [aviso, setAviso] = useState('');
   const [animalSalvo, setAnimalSalvo] = useState('');
   const [editar, setEditar] = useState(false);
@@ -81,7 +84,13 @@ export function Propriedade() {
       setAviso(`"${identificacao}" já está na lista de animais desta propriedade.`);
       return;
     }
-    await salvar('animal', { propriedade_id: id, identificacao, categoria: String(f.get('categoria') || '') || undefined, ativo: true });
+    await salvar('animal', {
+      propriedade_id: id,
+      identificacao,
+      especie: especieNova,
+      categoria: String(f.get('categoria') || '') || undefined,
+      ativo: true,
+    });
     form.reset();
     setAviso('');
     setAnimalSalvo(`"${identificacao}" salvo no aparelho.`);
@@ -180,6 +189,11 @@ export function Propriedade() {
           {
             rotulo: 'Novo animal',
             aoTocar: () => {
+              // Começa com a espécie do último animal cadastrado nesta propriedade (vaca se não houver).
+              const ultimo = [...(animais ?? [])].sort((x, y) => y.criado_em.localeCompare(x.criado_em))[0];
+              const especie = ultimo?.especie ?? 'vaca';
+              setEspecieNova(especie);
+              setCategoriaNova(especie === 'cabra' ? 'Cabra em lactação' : 'Vaca em lactação');
               setNovoAnimalAberto(true);
               setAnimalSalvo('');
               requestAnimationFrame(() => document.getElementById('t-animais')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
@@ -198,10 +212,22 @@ export function Propriedade() {
               Identificação (número ou nome)
               <input name="identificacao" autoComplete="off" required autoFocus />
             </label>
+            <CampoEscolha<Especie>
+              rotulo="Espécie"
+              opcoes={['vaca', 'cabra']}
+              valor={especieNova}
+              rotuloOpcao={(e) => NOME_ESPECIE[e]}
+              aoEscolher={(e) => {
+                if (!e || e === especieNova) return;
+                setEspecieNova(e);
+                setCategoriaNova(e === 'cabra' ? 'Cabra em lactação' : 'Vaca em lactação');
+              }}
+              testid="especie-nova"
+            />
             <input type="hidden" name="categoria" value={categoriaNova} />
             <CampoEscolha
               rotulo="Categoria"
-              opcoes={opcoesCategoria(categorias?.map((c) => c.nome) ?? [], categoriaNova)}
+              opcoes={opcoesCategoria(categoriasDaEspecie(categorias?.map((c) => c.nome) ?? [], especieNova), categoriaNova)}
               valor={categoriaNova}
               podeLimpar
               aoEscolher={setCategoriaNova}
@@ -226,7 +252,7 @@ export function Propriedade() {
             <li key={a.id} className="cartao">
               <Link to={`/animais/${a.id}`} className="cartao-link">
                 <strong>{a.identificacao}</strong>
-                <span className="suave">{[a.categoria, a.raca].filter(Boolean).join(' · ') || '—'}</span>
+                <span className="suave">{[a.especie === 'cabra' ? 'Cabra' : '', a.categoria, a.raca].filter(Boolean).join(' · ') || '—'}</span>
               </Link>
             </li>
           ))}

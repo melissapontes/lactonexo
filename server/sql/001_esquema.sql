@@ -61,6 +61,8 @@ create table if not exists animal (
   versao bigint not null default nextval('sync_seq'), excluido_em timestamptz, propriedade_id uuid,
   identificacao text not null, raca text, categoria text, data_ultimo_parto date, ativo boolean not null default true
 );
+-- Espécie do animal: 'vaca' (4 tetos) ou 'cabra' (2 tetos). Vazio = vaca.
+alter table animal add column if not exists especie text;
 
 create table if not exists visita (
   id uuid primary key, organizacao_id uuid not null references organizacao(id),

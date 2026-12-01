@@ -44,8 +44,12 @@ export interface Animal extends Registro {
   raca?: string;
   categoria?: string;
   data_ultimo_parto?: string;
+  /** Vazio = vaca (animais cadastrados antes da opção de espécie). */
+  especie?: Especie;
   ativo: boolean;
 }
+
+export type Especie = 'vaca' | 'cabra';
 
 export type StatusVisita = 'em_campo' | 'aguardando_laboratorio' | 'concluida' | 'laudo_enviado';
 
@@ -128,7 +132,8 @@ export interface Conflito extends Registro {
 
 /* ---------- Módulo mastite ---------- */
 
-export type Teto = 'AE' | 'AD' | 'PE' | 'PD';
+/** Vaca: AE, AD, PE, PD. Cabra: E, D. */
+export type Teto = 'AE' | 'AD' | 'PE' | 'PD' | 'E' | 'D';
 export type Tamis = 'negativo' | 'positivo';
 export type Cmt = 'N' | 'T' | '+' | '++' | '+++' | '++++';
 
