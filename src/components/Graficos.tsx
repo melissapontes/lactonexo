@@ -26,7 +26,7 @@ function eixoY(A: number, m: { t: number; b: number }) {
 
 /** Linhas da grade, datas, linha do Tamis, a linha do CMT e as bolinhas. x(i) diz onde fica cada visita. */
 function Plotagem({ pontos, x, x1, x2, A, m, todasDatas, ativo }: { pontos: PontoCmt[]; x: (i: number) => number; x1: number; x2: number; A: number; m: { t: number; b: number }; todasDatas: boolean; ativo?: number | null }) {
-  const { y, yData, yTamis } = eixoY(A, m);
+  const { h, y, yData, yTamis } = eixoY(A, m);
   const validos = pontos.map((p, i) => ({ ...p, i })).filter((p) => p.cmt);
   const caminho = validos.map((p, k) => `${k ? 'L' : 'M'}${x(p.i)},${y(p.cmt!)}`).join(' ');
   return (
@@ -34,7 +34,7 @@ function Plotagem({ pontos, x, x1, x2, A, m, todasDatas, ativo }: { pontos: Pont
       {GRAUS_CMT.map((g) => (
         <line key={g} className="grade" x1={x1} x2={x2} y1={y(g)} y2={y(g)} />
       ))}
-      {ativo != null && <line className="grade-ativa" x1={x(ativo)} x2={x(ativo)} y1={m.t} y2={yTamis + 6} />}
+      {ativo != null && <line className="grade-ativa" x1={x(ativo)} x2={x(ativo)} y1={m.t} y2={m.t + h} />}
       {pontos.map((p, i) =>
         todasDatas || i === 0 || i === pontos.length - 1 ? (
           <text key={i} x={x(i)} y={yData} textAnchor="middle" className={i === ativo ? 'rotulo-forte' : undefined}>{dataCurta(p.data)}</text>
@@ -143,7 +143,7 @@ function GraficoCmtAmpliado({ titulo, pontos }: { titulo: string; pontos: PontoC
   );
 }
 
-/** Tela por cima com o gráfico ampliado de um teto; fecha no ✕, no Esc ou no voltar do celular. */
+/** Janela (modal) com o gráfico ampliado de um teto, sobre a tela do animal; fecha no ✕, tocando fora, no Esc ou no voltar do celular. */
 function TelaGrafico({ titulo, pontos, aoFechar }: { titulo: string; pontos: PontoCmt[]; aoFechar: () => void }) {
   const fechar = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -165,14 +165,18 @@ function TelaGrafico({ titulo, pontos, aoFechar }: { titulo: string; pontos: Pon
   }, [aoFechar]);
 
   return (
-    <div className="tela-grafico" role="dialog" aria-modal="true" aria-labelledby="tela-grafico-titulo" data-testid="grafico-ampliado">
-      <div className="tela-grafico-topo">
-        <h2 id="tela-grafico-titulo">{titulo}</h2>
-        <button ref={fechar} type="button" className="botao botao-circulo botao-fechar" aria-label="Fechar" title="Fechar" onClick={aoFechar}>
-          <span aria-hidden="true">✕</span>
-        </button>
+    <div className="modal-fundo" onClick={(e) => e.target === e.currentTarget && aoFechar()}>
+      <div className="modal-grafico" role="dialog" aria-modal="true" aria-labelledby="tela-grafico-titulo" data-testid="grafico-ampliado">
+        <div className="modal-grafico-topo">
+          <h2 id="tela-grafico-titulo">{titulo}</h2>
+          <button ref={fechar} type="button" className="modal-fechar" aria-label="Fechar" title="Fechar" onClick={aoFechar}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+        <GraficoCmtAmpliado titulo={titulo} pontos={pontos} />
       </div>
-      <GraficoCmtAmpliado titulo={titulo} pontos={pontos} />
     </div>
   );
 }
