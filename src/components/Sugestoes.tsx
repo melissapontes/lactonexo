@@ -18,10 +18,11 @@ export function useSugestoes(propriedadeId: string | undefined, animalId?: strin
   }, [propriedadeId, animalId]);
 }
 
-/** Resultados ("Tamis (caneca) +", "CMT +++") em destaque, como nas telas do exame. */
-const RESULTADO = /(Tamis \(caneca\) [+-]|CMT (?:N|T|-|\+{1,4})(?=[\s,;.)]|$))/;
+/** Resultados ("Tamis +", "CMT +++") em destaque, como nas telas do exame. */
+const RESULTADO = /(Tamis [+-]|CMT (?:N|T|-|\+{1,4})(?=[\s,;.)]|$))/;
 function comResultados(texto: string) {
-  return texto.split(RESULTADO).map((parte, i) => (i % 2 ? <span key={i} className="resultado">{parte}</span> : parte));
+  // Sugestões antigas foram gravadas com "Tamis (caneca)"; fora da etapa Tamis do exame o app escreve só "Tamis".
+  return texto.replace(/Tamis \(caneca\)/g, 'Tamis').split(RESULTADO).map((parte, i) => (i % 2 ? <span key={i} className="resultado">{parte}</span> : parte));
 }
 
 const ROTULO_ESTADO: Record<EstadoSugestao, string> = {

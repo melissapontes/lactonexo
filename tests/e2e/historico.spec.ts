@@ -60,7 +60,7 @@ test('duas visitas com CMT alto geram sugestão; o vet registra a conduta e vê 
 
   // Histórico do animal: gráficos por teto e a conduta na linha do tempo.
   await page.getByRole('link', { name: 'Mimosa' }).first().click();
-  await expect(page.getByTestId('evolucao-cmt').getByRole('img', { name: /AE.*01\/09\/2026: CMT \+\+;.*01\/10\/2026: CMT \+\+\+/ })).toBeVisible();
+  await expect(page.getByTestId('evolucao-cmt').getByRole('img', { name: /AE.*01\/09\/2026: CMT \+\+ · Tamis −;.*01\/10\/2026: CMT \+\+\+ · Tamis −/ })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Visitas do animal' }).getByText('Cefalosporina intramamária')).toBeVisible();
 
   // Regras ficam em Configurações e podem ser desligadas.

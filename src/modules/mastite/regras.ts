@@ -191,13 +191,13 @@ function listaE(itens: string[]): string {
 
 /**
  * Uma linha por teste, com os tetos juntos:
- * "Tamis (caneca) + em AE, AD e PD" e "CMT +++ em AE · CMT ++ em PE".
+ * "Tamis + em AE, AD e PD" e "CMT +++ em AE · CMT ++ em PE".
  */
 function linhasPorTeste(tetos: TetoHist[], grauMinimo: Cmt): string[] {
   const nome = (t: TetoHist) => t.posicao ?? `teto ${t.linha}`;
   const linhas: string[] = [];
   const tamis = tetos.filter(ehClinica).map(nome);
-  if (tamis.length) linhas.push(`Tamis (caneca) + em ${listaE(tamis)}`);
+  if (tamis.length) linhas.push(`Tamis + em ${listaE(tamis)}`);
   const porGrau = new Map<Cmt, string[]>();
   for (const t of tetos) if (t.cmt && cmtAoMenos(t.cmt, grauMinimo)) porGrau.set(t.cmt, [...(porGrau.get(t.cmt) ?? []), nome(t)]);
   const graus = [...porGrau].sort((a, b) => grauCmt(b[0]) - grauCmt(a[0]));

@@ -8,7 +8,7 @@ import { formatarDataHora } from '../lib/datas';
 import { salvar } from '../sync/mutacoes';
 
 const NOME_CAMPO: Record<string, string> = {
-  cmt: 'CMT', tamis: 'Tamis (caneca)', posicao: 'Posição do teto', microrganismo_id: 'Resultado da cultura', sem_crescimento: 'Sem crescimento',
+  cmt: 'CMT', tamis: 'Tamis', posicao: 'Posição do teto', microrganismo_id: 'Resultado da cultura', sem_crescimento: 'Sem crescimento',
   rotulo_microrganismo: 'Microrganismo do antibiograma', resultado: 'Resultado do antibiograma', identificacao: 'Identificação do animal',
   numero_tubo: 'Nº do tubo', excluido_em: 'Exclusão', tipo: 'Conduta', produto: 'Produto', dose: 'Dose', periodo: 'Período', data_revisita: 'Data de revisita',
 };
