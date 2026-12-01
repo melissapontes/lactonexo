@@ -326,6 +326,7 @@ a.botao-primario {
 .linha-tempo > li {
   border-left: 3px solid var(--cor-borda);
   padding-left: 12px;
+  min-width: 0; /* item de grid não pode alargar a página por causa da tabela */
 }
 .linha-tempo h3 {
   margin: 0 0 6px;
@@ -765,4 +766,11 @@ body::after {
   color: var(--cor-marca);
   font-weight: 700;
   white-space: nowrap;
+}
+
+/* Tabela larga (letra grande, tela estreita) rola dentro do cartão em vez de alargar a página. */
+.tabela-rolagem {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
 }
