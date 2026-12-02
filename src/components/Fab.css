@@ -55,6 +55,13 @@ body:has(.fab-caixa) .conteudo {
 body:has(.fab-caixa) .toasts {
   bottom: calc(88px + env(safe-area-inset-bottom));
 }
+/* Celular com o teclado aberto: o botão flutuante sai da frente dos campos e dos botões ✓ e ✕.
+   Só em tela de toque; no computador o campo continua com foco depois de digitar e o botão precisa ficar. */
+@media (pointer: coarse) {
+  body:has(:is(input:not([type='checkbox'], [type='radio']), textarea, select):focus) .fab-caixa {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .fab svg {
     transition: none;

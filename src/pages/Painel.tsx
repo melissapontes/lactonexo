@@ -102,7 +102,8 @@ export function Painel() {
           <section className="cartao" aria-labelledby="t-resist">
             <h2 id="t-resist">Perfil de resistência</h2>
             {perfil.length ? (
-              <table className="tabela-resp" data-testid="perfil-resistencia">
+              <div className="tabela-rolagem">
+                <table className="tabela-resp" data-testid="perfil-resistencia">
                 <thead>
                   <tr>
                     <th scope="col">Antibiótico</th>
@@ -123,7 +124,8 @@ export function Painel() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+                </table>
+              </div>
             ) : (
               <p className="suave">Nenhum antibiograma registrado.</p>
             )}
@@ -140,7 +142,8 @@ export function Painel() {
                 ]}
               />
             )}
-            <table className="tabela-resp" data-testid="comparacao">
+            <div className="tabela-rolagem">
+              <table className="tabela-resp cartoes" data-testid="comparacao">
               <thead>
                 <tr>
                   <th scope="col">Visita</th>
@@ -154,16 +157,17 @@ export function Painel() {
               <tbody>
                 {[...resumos].reverse().map((r) => (
                   <tr key={r.visita_id}>
-                    <th scope="row"><Link to={`/visitas/${r.visita_id}/resumo`}>{formatarData(r.data)}</Link></th>
-                    <td className="num">{r.animais}</td>
-                    <td className="num">{r.tetos}</td>
-                    <td className="num">{pct(r.clinicaTetos)}</td>
-                    <td className="num">{pct(r.subclinicaTetos)}</td>
-                    <td className="num">{r.tubosPositivos}/{r.tubos}</td>
+                    <th scope="row" className="cartao-titulo"><Link to={`/visitas/${r.visita_id}/resumo`}>{formatarData(r.data)}</Link></th>
+                    <td className="num" data-rotulo="Animais">{r.animais}</td>
+                    <td className="num" data-rotulo="Tetos">{r.tetos}</td>
+                    <td className="num" data-rotulo="Clínica">{pct(r.clinicaTetos)}</td>
+                    <td className="num" data-rotulo="Subclínica">{pct(r.subclinicaTetos)}</td>
+                    <td className="num" data-rotulo="Tubos +">{r.tubosPositivos}/{r.tubos}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+              </table>
+            </div>
           </section>
         </>
       )}

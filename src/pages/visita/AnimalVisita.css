@@ -83,6 +83,7 @@
   align-items: center;
   gap: 4px;
   padding: 6px 0 2px;
+  min-height: 44px;
   border: 0;
   background: none;
   color: var(--cor-texto-suave);
@@ -110,6 +111,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+}
+/* Tela bem estreita ou letra grande: o nome da etapa inteiro ("Conduta"), sem reticências. */
+@media (max-width: 340px) {
+  .etapa-rotulo {
+    font-size: 0.72rem;
+    letter-spacing: -0.01em;
+  }
 }
 .etapa.atual .etapa-rotulo {
   color: var(--cor-marca);
