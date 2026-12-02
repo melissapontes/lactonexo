@@ -244,6 +244,15 @@ d('sync no servidor', () => {
     await db.query('update usuario set professor = true where id = $1', [vetA]);
     expect((await apagar(vetA, doProf, hlc(1015)))[0].motivo).toBe('Você só exclui o que cadastrou');
     await db.query('update usuario set professor = false where id = $1', [vetA]);
+    // A fazenda inteira só quem criou exclui (nem professor exclui a de outra pessoa).
+    await db.query('update usuario set professor = true where id = $1', [vetA]);
+    const delaC = randomUUID();
+    expect((await push(vetB, [op('propriedade', delaC, { nome: 'Sítio B' }, hlc(1016, 'beto'))])).rejeitadas).toEqual([]);
+    await push(vetB, [op('atribuicao', randomUUID(), { usuario_id: vetA, propriedade_id: delaC }, hlc(1017, 'beto'))]);
+    const rp = await push(vetA, [op('propriedade', delaC, { excluido_em: new Date().toISOString() }, hlc(1018), await versao('propriedade', delaC))]);
+    expect(rp.rejeitadas[0].motivo).toBe('Você só exclui o que cadastrou');
+    expect((await push(vetB, [op('propriedade', delaC, { excluido_em: new Date().toISOString() }, hlc(1019, 'beto'), await versao('propriedade', delaC))])).rejeitadas).toEqual([]);
+    await db.query('update usuario set professor = false where id = $1', [vetA]);
     // Nem o admin muda professor/perfil pelo aparelho.
     await push(admin, [op('usuario', vetA, { professor: true, perfil: 'admin' }, hlc(1005, 'adm'))]);
     const u = await db.query('select professor, perfil from usuario where id = $1', [vetA]);

@@ -265,10 +265,11 @@ begin
           raise exception 'Sem permissão para dar acesso a esta pessoa';
         end if;
         -- Exclusão: cada um só exclui o que cadastrou. Professor também exclui o que outros cadastraram no que ele vê,
-        -- menos o que outro professor cadastrou.
+        -- menos o que outro professor cadastrou. A fazenda inteira só quem a criou exclui.
         if v_tab in ('propriedade', 'animal', 'visita', 'conduta', 'foto', 'antibiograma_resultado')
            and v_atual is not null and 'excluido_em' = any(v_aplicados) and v_novo->>'excluido_em' is not null
-           and not sync_pode_excluir(p_usuario, sync_criador(v_tab, v_id, v_atual)) then
+           and not (case when v_tab = 'propriedade' then coalesce(sync_criador(v_tab, v_id, v_atual) = p_usuario, false)
+                         else sync_pode_excluir(p_usuario, sync_criador(v_tab, v_id, v_atual)) end) then
           raise exception 'Você só exclui o que cadastrou';
         end if;
 
