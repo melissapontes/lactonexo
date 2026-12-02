@@ -102,7 +102,8 @@ export function Painel() {
           <section className="cartao" aria-labelledby="t-resist">
             <h2 id="t-resist">Perfil de resistência</h2>
             {perfil.length ? (
-              <table className="tabela-resp" data-testid="perfil-resistencia">
+              <div className="tabela-rolagem">
+                <table className="tabela-resp" data-testid="perfil-resistencia">
                 <thead>
                   <tr>
                     <th scope="col">Antibiótico</th>
@@ -123,7 +124,8 @@ export function Painel() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+                </table>
+              </div>
             ) : (
               <p className="suave">Nenhum antibiograma registrado.</p>
             )}
@@ -140,7 +142,8 @@ export function Painel() {
                 ]}
               />
             )}
-            <table className="tabela-resp" data-testid="comparacao">
+            <div className="tabela-rolagem">
+              <table className="tabela-resp" data-testid="comparacao">
               <thead>
                 <tr>
                   <th scope="col">Visita</th>
@@ -163,7 +166,8 @@ export function Painel() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+              </table>
+            </div>
           </section>
         </>
       )}

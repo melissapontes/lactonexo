@@ -120,6 +120,20 @@
   min-width: 0;
   white-space: nowrap;
 }
+/* Tela estreita (ou letra grande): só a gota da marca, para o nome não ficar por baixo do selo. */
+@media (max-width: 379px) {
+  .barra-linha:first-child .barra-marca span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .barra {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
 
 /* Selo compacto de sincronização e o painel que ele abre. */
 .sync {
@@ -138,6 +152,13 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
+  position: relative;
+}
+/* Área de toque de 44px sem mudar o tamanho do selo. */
+.sync-selo::after {
+  content: '';
+  position: absolute;
+  inset: -4px -2px;
 }
 .sync-selo .barra-rede {
   font-size: 0.85rem;
@@ -164,6 +185,11 @@
   right: 16px;
   top: calc(100% + 6px);
   width: min(320px, calc(100vw - 32px));
+  /* Celular deitado: o painel rola por dentro em vez de passar da borda de baixo. */
+  max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--cor-superficie);
   border: 1px solid var(--cor-borda);
   border-radius: 14px;

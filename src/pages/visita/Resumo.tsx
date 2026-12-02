@@ -14,7 +14,8 @@ function TabelaResumo({ titulo, tabela, italico = false, id }: { titulo: string;
   return (
     <section className="cartao" aria-labelledby={id}>
       <h3 id={id} className="titulo-tabela">{titulo}</h3>
-      <table className="tabela-resp" data-testid={id}>
+      <div className="tabela-rolagem">
+        <table className="tabela-resp" data-testid={id}>
         <thead>
           <tr>
             <th scope="col"></th>
@@ -36,7 +37,8 @@ function TabelaResumo({ titulo, tabela, italico = false, id }: { titulo: string;
             <td className="num">{tabela.total ? '100%' : '0%'}</td>
           </tr>
         </tbody>
-      </table>
+        </table>
+      </div>
     </section>
   );
 }
@@ -79,7 +81,8 @@ export function Resumo() {
                 {a.identificacao}
                 {l.temCabra && <span className="suave"> · {a.especie === 'cabra' ? 'Cabra' : 'Vaca'}</span>}
               </h3>
-              <table className="tabela-laudo">
+              <div className="tabela-rolagem">
+                <table className="tabela-laudo">
                 <thead>
                   <tr>
                     <th scope="col">TUBO</th>
@@ -100,7 +103,8 @@ export function Resumo() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+                </table>
+              </div>
             </article>
           ))}
         </div>
@@ -140,7 +144,8 @@ export function Resumo() {
                   {ab.rotulo_microrganismo && ab.tubos.length ? ' – ' : ''}
                   {rotuloAmostras(ab.tubos) || (ab.rotulo_microrganismo ? '' : 'Antibiograma')}
                 </h3>
-                <table className="tabela-resp">
+                <div className="tabela-rolagem">
+                  <table className="tabela-resp">
                   <tbody>
                     {ab.resultados.map((r) => (
                       <tr key={r.id}>
@@ -149,7 +154,8 @@ export function Resumo() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                  </table>
+                </div>
               </article>
             ))}
           </div>

@@ -687,8 +687,8 @@ body::after {
 }
 .remover-item {
   flex: none;
-  width: 32px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -784,4 +784,24 @@ body::after {
   font-size: 1rem;
   font-weight: 600;
   color: var(--cor-texto-suave, inherit);
+}
+
+/* Links dentro de tabelas (número do animal, data da visita): área de toque maior sem mudar a tabela. */
+.tabela-resp a {
+  display: inline-block;
+  padding: 12px 0;
+  margin: -12px 0;
+}
+@media (max-width: 480px) {
+  .tabela-resp:not(.cartoes) th,
+  .tabela-resp:not(.cartoes) td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
+/* Celular deitado: os triângulos do canto ocupariam metade da tela por cima dos botões. */
+@media (max-height: 500px) and (orientation: landscape) {
+  body::after {
+    display: none;
+  }
 }

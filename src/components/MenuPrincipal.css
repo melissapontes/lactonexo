@@ -23,6 +23,11 @@
   top: calc(100% + 4px);
   z-index: 30;
   min-width: 210px;
+  /* Celular deitado ou letra grande: o menu rola por dentro, nenhum item fica fora da tela. */
+  max-height: calc(100vh - 90px);
+  max-height: calc(100dvh - 90px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   padding: 6px;
