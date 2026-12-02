@@ -30,13 +30,6 @@
         var t = localStorage.getItem('lactonexo:tema');
         if (t) document.documentElement.dataset.tema = t;
       } catch (e) {}
-      // PROVISÓRIO (escolha da fonte): ?fonte=a|b|c no endereço troca a fonte e fica lembrada; ?fonte=0 volta à do sistema.
-      try {
-        var f = new URLSearchParams(location.search).get('fonte');
-        if (f) localStorage.setItem('lactonexo:fonte', f);
-        f = localStorage.getItem('lactonexo:fonte');
-        if (f && f !== '0') document.documentElement.dataset.fonte = f;
-      } catch (e) {}
     </script>
   </head>
   <body>

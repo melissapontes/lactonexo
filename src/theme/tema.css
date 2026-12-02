@@ -30,7 +30,7 @@
   --fs-texto: 1.0625rem; /* 17px: texto principal */
   --fs-detalhe: 0.9375rem; /* 15px: detalhe secundário (município, situação, notas) */
   --fs-mini: 0.875rem; /* 14px: selos, contadores, cabeçalho de tabela */
-  --fonte: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --fonte: 'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   color-scheme: light;
 }
 
