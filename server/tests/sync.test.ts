@@ -277,7 +277,7 @@ d('sync no servidor', () => {
     }
     // Membro (vetA, na propriedade do admin) não dá acesso a ninguém nem exclui a propriedade.
     const r1 = await push(vetA, [op('atribuicao', randomUUID(), { usuario_id: vetC, propriedade_id: prop }, hlc(901))]);
-    expect(r1.rejeitadas[0].motivo).toBe('Só o dono da propriedade altera quem tem acesso');
+    expect(r1.rejeitadas[0].motivo).toBe('Só o responsável pela propriedade altera quem tem acesso');
     const r2 = await push(vetA, [op('propriedade', prop, { excluido_em: new Date().toISOString() }, hlc(902), await versao('propriedade', prop))]);
     expect(r2.rejeitadas[0].motivo).toBe('Você só exclui o que cadastrou');
     // O dono dá acesso: o novo membro passa a ver e a cadastrar.

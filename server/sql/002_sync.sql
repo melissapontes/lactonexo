@@ -171,7 +171,7 @@ begin
         -- Só o dono da propriedade mexe no grupo, e só em membros: o papel nunca vem do aparelho.
         v_campos := v_campos - 'papel';
         if exists (select 1 from atribuicao where id = v_id and papel = 'dono') then
-          raise exception 'O dono da propriedade não pode ser alterado';
+          raise exception 'O responsável pela propriedade não pode ser alterado';
         end if;
         if exists (select 1 from atribuicao where id = v_id) then v_campos := v_campos - 'usuario_id' - 'propriedade_id'; end if;
       end if;
@@ -258,7 +258,7 @@ begin
           raise exception 'Sem permissão nesta propriedade';
         end if;
         if v_tab = 'atribuicao' and not sync_eh_dono(p_usuario, v_prop) then
-          raise exception 'Só o dono da propriedade altera quem tem acesso';
+          raise exception 'Só o responsável pela propriedade altera quem tem acesso';
         end if;
         if v_tab = 'atribuicao' and v_novo->>'excluido_em' is null
            and not sync_pode_dar_acesso(p_usuario, (v_novo->>'usuario_id')::uuid) then

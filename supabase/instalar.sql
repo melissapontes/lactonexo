@@ -425,7 +425,7 @@ begin
         -- Só o dono da propriedade mexe no grupo, e só em membros: o papel nunca vem do aparelho.
         v_campos := v_campos - 'papel';
         if exists (select 1 from atribuicao where id = v_id and papel = 'dono') then
-          raise exception 'O dono da propriedade não pode ser alterado';
+          raise exception 'O responsável pela propriedade não pode ser alterado';
         end if;
         if exists (select 1 from atribuicao where id = v_id) then v_campos := v_campos - 'usuario_id' - 'propriedade_id'; end if;
       end if;
@@ -512,7 +512,7 @@ begin
           raise exception 'Sem permissão nesta propriedade';
         end if;
         if v_tab = 'atribuicao' and not sync_eh_dono(p_usuario, v_prop) then
-          raise exception 'Só o dono da propriedade altera quem tem acesso';
+          raise exception 'Só o responsável pela propriedade altera quem tem acesso';
         end if;
         if v_tab = 'atribuicao' and v_novo->>'excluido_em' is null
            and not sync_pode_dar_acesso(p_usuario, (v_novo->>'usuario_id')::uuid) then
@@ -834,7 +834,7 @@ language plpgsql security definer set search_path = public as $$
 declare v_u usuario%rowtype; v_org uuid;
 begin
   perform pg_advisory_xact_lock(7311);
-  if not sync_eh_dono(auth.uid(), p_propriedade) then raise exception 'Só o dono da propriedade dá acesso a outras pessoas.'; end if;
+  if not sync_eh_dono(auth.uid(), p_propriedade) then raise exception 'Só o responsável pela propriedade dá acesso a outras pessoas.'; end if;
   select * into v_u from usuario where lower(email) = lower(trim(p_email)) and ativo and excluido_em is null;
   if not found then raise exception 'Não há usuário do LactoNexo com esse e-mail.'; end if;
   if sync_tem_acesso(v_u.id, false, p_propriedade) then return app_equipe(p_propriedade); end if;
@@ -851,7 +851,7 @@ create or replace function app_remover_membro(p_propriedade uuid, p_usuario uuid
 language plpgsql security definer set search_path = public as $$
 begin
   perform pg_advisory_xact_lock(7311);
-  if not sync_eh_dono(auth.uid(), p_propriedade) then raise exception 'Só o dono da propriedade tira o acesso de outras pessoas.'; end if;
+  if not sync_eh_dono(auth.uid(), p_propriedade) then raise exception 'Só o responsável pela propriedade tira o acesso de outras pessoas.'; end if;
   update atribuicao set excluido_em = now(), atualizado_em = now(), atualizado_por = auth.uid()::text, versao = nextval('sync_seq')
   where propriedade_id = p_propriedade and usuario_id = p_usuario and papel = 'membro' and excluido_em is null;
   return app_equipe(p_propriedade);

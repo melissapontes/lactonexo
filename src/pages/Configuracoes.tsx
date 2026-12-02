@@ -216,7 +216,7 @@ export function Configuracoes() {
             {rejeitadas.map((o) => (
               <li key={o.op_id}>
                 {NOME_REGISTRO[o.tabela] ?? 'Registro'} · {formatarDataHora(o.criada_em)}
-                {o.erro && /permissão|dono|outra propriedade/i.test(o.erro) ? ` · ${o.erro}` : ''}
+                {o.erro && /permissão|dono|responsável|outra propriedade/i.test(o.erro) ? ` · ${o.erro}` : ''}
               </li>
             ))}
           </ul>

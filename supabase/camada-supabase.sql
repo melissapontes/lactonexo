@@ -144,7 +144,7 @@ language plpgsql security definer set search_path = public as $$
 declare v_u usuario%rowtype; v_org uuid;
 begin
   perform pg_advisory_xact_lock(7311);
-  if not sync_eh_dono(auth.uid(), p_propriedade) then raise exception 'Só o dono da propriedade dá acesso a outras pessoas.'; end if;
+  if not sync_eh_dono(auth.uid(), p_propriedade) then raise exception 'Só o responsável pela propriedade dá acesso a outras pessoas.'; end if;
   select * into v_u from usuario where lower(email) = lower(trim(p_email)) and ativo and excluido_em is null;
   if not found then raise exception 'Não há usuário do LactoNexo com esse e-mail.'; end if;
   if sync_tem_acesso(v_u.id, false, p_propriedade) then return app_equipe(p_propriedade); end if;
@@ -161,7 +161,7 @@ create or replace function app_remover_membro(p_propriedade uuid, p_usuario uuid
 language plpgsql security definer set search_path = public as $$
 begin
   perform pg_advisory_xact_lock(7311);
-  if not sync_eh_dono(auth.uid(), p_propriedade) then raise exception 'Só o dono da propriedade tira o acesso de outras pessoas.'; end if;
+  if not sync_eh_dono(auth.uid(), p_propriedade) then raise exception 'Só o responsável pela propriedade tira o acesso de outras pessoas.'; end if;
   update atribuicao set excluido_em = now(), atualizado_em = now(), atualizado_por = auth.uid()::text, versao = nextval('sync_seq')
   where propriedade_id = p_propriedade and usuario_id = p_usuario and papel = 'membro' and excluido_em is null;
   return app_equipe(p_propriedade);
