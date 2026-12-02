@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { nomeProprio } from '../lib/nomes';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { tituloPagina } from '../config/app';
@@ -30,7 +31,7 @@ export function Conflitos() {
   }, []);
   const lista = useLiveQuery(async () => {
     const cs = await db.conflito.filter((c) => c.status === 'pendente' && !c.excluido_em).toArray();
-    const nomes = new Map((await db.usuario.toArray()).map((u) => [u.id, u.nome]));
+    const nomes = new Map((await db.usuario.toArray()).map((u) => [u.id, nomeProprio(u.nome)]));
     const micros = new Map((await db.catalogo_item.toArray()).map((i) => [i.id, i.nome]));
     return Promise.all(
       cs.map(async (c) => {

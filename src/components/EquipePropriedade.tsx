@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { nomeProprio } from '../lib/nomes';
 import { sessaoAtual, tokenAcesso } from '../sync/sessao';
 import { supabase } from '../sync/supabase';
 import { useOnline } from '../sync/useEstadoSync';
@@ -60,7 +61,7 @@ export function EquipePropriedade({ propriedadeId }: { propriedadeId: string }) 
           {equipe.map((m) => (
             <li key={m.usuario_id} style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
               <span style={{ minWidth: 0 }}>
-                <strong>{m.nome}</strong> <span className="suave">{m.papel === 'dono' ? '· dono' : m.aluno ? '· aluno' : ''}</span>
+                <strong>{nomeProprio(m.nome)}</strong> <span className="suave">{m.papel === 'dono' ? '· dono' : m.aluno ? '· aluno' : ''}</span>
                 <br />
                 <span className="suave" style={{ overflowWrap: 'anywhere' }}>{m.email}</span>
               </span>
