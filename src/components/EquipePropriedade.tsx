@@ -61,7 +61,7 @@ export function EquipePropriedade({ propriedadeId }: { propriedadeId: string }) 
           {equipe.map((m) => (
             <li key={m.usuario_id} style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
               <span style={{ minWidth: 0 }}>
-                <strong>{nomeProprio(m.nome)}</strong> <span className="suave">{m.papel === 'dono' ? '· dono' : m.aluno ? '· aluno' : ''}</span>
+                <strong>{nomeProprio(m.nome)}</strong> <span className="suave">{m.papel === 'dono' ? '· responsável' : m.aluno ? '· aluno' : ''}</span>
                 <br />
                 <span className="suave" style={{ overflowWrap: 'anywhere' }}>{m.email}</span>
               </span>
@@ -118,13 +118,8 @@ export function EquipePropriedade({ propriedadeId }: { propriedadeId: string }) 
               if (dados.equipe) setEquipe(dados.equipe);
               form.reset();
               setSenhaSugerida(sugerirSenha());
-              setMsgAluno(
-                dados.situacao === 'criado'
-                  ? `Aluno adicionado. Passe ao aluno o e-mail ${email} e a senha temporária ${senha}. No primeiro acesso, o aluno cria a própria senha.`
-                  : dados.situacao === 'ja_tinha'
-                    ? 'Essa pessoa já tem acesso a esta propriedade.'
-                    : 'Aluno adicionado. Esse e-mail já tinha cadastro no app, então a senha dele continua a mesma.',
-              );
+              // O aluno aparece na lista acima: não precisa de explicação.
+              setMsgAluno(dados.situacao === 'ja_tinha' ? 'Essa pessoa já tem acesso a esta propriedade.' : '');
             } catch {
               setMsgAluno('Sem conexão com o servidor. Tente quando tiver sinal.');
             } finally {
