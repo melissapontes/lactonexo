@@ -1,0 +1,226 @@
+/*
+ * Proposta A — "iOS": fundo cinza-claro, listas agrupadas brancas com linhas finas,
+ * sem degradês, sem molduras em cada item, abas em controle segmentado.
+ * Só aparência: nenhum texto, campo ou dado muda.
+ */
+:root[data-visual='a']:not([data-tema='contraste']):not([data-tema='escuro']) {
+  --cor-fundo: #f2f4f5;
+  --cor-superficie: #ffffff;
+  --cor-superficie-2: #e9edef;
+  --cor-borda: #d7dee1;
+  --cor-linha: #e3e8ea;
+  --grad-marca: #185878;
+  --raio: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-visual='a']:not([data-tema='claro']):not([data-tema='contraste']) {
+    --cor-fundo: #0b1214;
+    --cor-superficie: #162227;
+    --cor-superficie-2: #22323a;
+    --cor-borda: #2c3d44;
+    --cor-linha: #24343b;
+    --grad-marca: #5cb6cf;
+  }
+}
+:root[data-visual='a'][data-tema='escuro'] {
+  --cor-fundo: #0b1214;
+  --cor-superficie: #162227;
+  --cor-superficie-2: #22323a;
+  --cor-borda: #2c3d44;
+  --cor-linha: #24343b;
+  --grad-marca: #5cb6cf;
+}
+
+/* Sem os triângulos decorativos atrás das telas. */
+:root[data-visual='a'] body::after {
+  display: none;
+}
+
+/* Topo: translúcido, linha fina, selo de sincronização sem moldura. */
+:root[data-visual='a'] .barra {
+  background: color-mix(in srgb, var(--cor-fundo) 82%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+  border-bottom: 0.5px solid var(--cor-borda);
+}
+:root[data-visual='a'] .sync-selo {
+  border: 0;
+  background: transparent;
+  padding: 0 6px;
+}
+:root[data-visual='a'] .sync-contador {
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto-suave);
+}
+
+/* Títulos grandes, como nos apps do iPhone. */
+:root[data-visual='a'] h1,
+:root[data-visual='a'] .cabecalho-pagina h1 {
+  font-size: 2rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+:root[data-visual='a'] .exame-animal {
+  font-size: 2rem;
+}
+:root[data-visual='a'] .secao-titulo,
+:root[data-visual='a'] .etapa-titulo {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+:root[data-visual='a'] .contagem {
+  background: none;
+  padding: 0;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Cartões: superfície branca sobre o cinza, sem moldura. */
+:root[data-visual='a'] .cartao {
+  border: 0;
+}
+
+/* Listas agrupadas: um bloco só, itens separados por linha fina. */
+:root[data-visual='a'] .lista-cartoes {
+  gap: 0;
+  grid-template-columns: 1fr;
+  background: var(--cor-superficie);
+  border-radius: var(--raio);
+  overflow: hidden;
+}
+:root[data-visual='a'] .lista-cartoes > li.cartao {
+  border-radius: 0;
+  padding: 12px 16px;
+  min-height: 60px;
+  justify-content: center;
+  position: relative;
+}
+:root[data-visual='a'] .lista-cartoes > li.cartao + li.cartao::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  border-top: 0.5px solid var(--cor-borda);
+}
+:root[data-visual='a'] .lista-cartoes > li.cartao:active,
+:root[data-visual='a'] .cartao.cartao-link:active {
+  background: var(--cor-superficie-2);
+}
+:root[data-visual='a'] .lista-cartoes > li strong,
+:root[data-visual='a'] .cartao-link strong {
+  font-size: 1.06rem;
+  font-weight: 600;
+}
+:root[data-visual='a'] .lista-cartoes > li > a::after,
+:root[data-visual='a'] .cartao-link::after {
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  opacity: 0.6;
+}
+:root[data-visual='a'] .secao .vazio {
+  border: 0;
+  padding: 0;
+}
+
+/* Botões: sólidos, sem degradê nem moldura. */
+:root[data-visual='a'] .botao {
+  border: 0;
+  background: var(--cor-superficie-2);
+  border-radius: 12px;
+}
+:root[data-visual='a'] .cartao .botao:not(.botao-primario):not(.marcado):not(.botao-fechar) {
+  background: var(--cor-superficie-2);
+}
+:root[data-visual='a'] .botao-primario,
+:root[data-visual='a'] .botao-primario:active {
+  background: var(--cor-marca);
+}
+:root[data-visual='a'] .botao-pequeno {
+  background: transparent;
+  color: var(--cor-marca);
+  padding: 0 8px;
+}
+:root[data-visual='a'] .botao-marca {
+  background: color-mix(in srgb, var(--cor-marca) 12%, transparent);
+}
+:root[data-visual='a'] .botao-fechar,
+:root[data-visual='a'] .botao-fechar:active {
+  background: var(--cor-erro);
+}
+
+/* Opções (Negativo/Positivo, CMT, Situação): cinza; marcada só pela cor da marca. */
+:root[data-visual='a'] .escolha-op {
+  background: var(--cor-superficie);
+}
+:root[data-visual='a'] .cartao .escolha-op {
+  background: var(--cor-superficie-2);
+}
+:root[data-visual='a'] .escolha-op.marcado,
+:root[data-visual='a'] .cartao .escolha-op.marcado {
+  background: var(--cor-marca);
+  color: var(--cor-marca-texto);
+}
+
+/* Abas da visita: controle segmentado. */
+:root[data-visual='a'] .abas {
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--cor-superficie-2);
+}
+:root[data-visual='a'] .abas a,
+:root[data-visual='a'] .abas button {
+  flex: 1 1 0;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 0.95rem;
+  color: var(--cor-texto);
+}
+:root[data-visual='a'] .abas a[aria-current='page'],
+:root[data-visual='a'] .abas button[aria-pressed='true'] {
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+/* Campos: preenchimento cinza claro, sem moldura. */
+:root[data-visual='a'] .campo input,
+:root[data-visual='a'] .campo select,
+:root[data-visual='a'] .form input,
+:root[data-visual='a'] .form select,
+:root[data-visual='a'] .campo textarea {
+  border: 0;
+  background: var(--cor-superficie-2);
+}
+
+/* Etapas do exame: traço fino. */
+:root[data-visual='a'] .etapa-barra,
+:root[data-visual='a'] .etapa.atual .etapa-barra {
+  height: 4px;
+}
+
+/* Botão + : cor sólida, sombra discreta. */
+:root[data-visual='a'] .fab {
+  width: 56px;
+  height: 56px;
+  background: var(--cor-marca);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+}
+
+/* Menu e painéis flutuantes com cantos e sombra suaves. */
+:root[data-visual='a'] .menu-lista,
+:root[data-visual='a'] .sync-painel {
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16), 0 0 0 0.5px var(--cor-borda);
+}
+:root[data-visual='a'] .selo-alerta {
+  border: 0;
+  background: color-mix(in srgb, var(--cor-marca) 12%, transparent);
+}

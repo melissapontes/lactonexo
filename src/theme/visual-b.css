@@ -1,0 +1,219 @@
+/*
+ * Proposta B — "Caderno de campo": fundo branco, sem cartões; listas em linhas
+ * separadas por traço fino, tipografia forte, cor da marca só nas ações.
+ * Abas sublinhadas. Triângulos da identidade menores e mais suaves.
+ * Só aparência: nenhum texto, campo ou dado muda.
+ */
+:root[data-visual='b']:not([data-tema='contraste']):not([data-tema='escuro']) {
+  --grad-marca: #185878;
+  --cor-superficie-2: #f3f6f7;
+  --raio: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-visual='b']:not([data-tema='claro']):not([data-tema='contraste']) {
+    --grad-marca: #5cb6cf;
+    --cor-fundo: #0d1417;
+    --cor-superficie: #0d1417;
+    --cor-superficie-2: #18242a;
+    --cor-borda: #26363d;
+  }
+}
+:root[data-visual='b'][data-tema='escuro'] {
+  --grad-marca: #5cb6cf;
+  --cor-fundo: #0d1417;
+  --cor-superficie: #0d1417;
+  --cor-superficie-2: #18242a;
+  --cor-borda: #26363d;
+}
+
+:root[data-visual='b'] body::after {
+  width: min(30vw, 200px);
+  opacity: 0.35;
+}
+
+:root[data-visual='b'] .barra {
+  border-bottom: 1px solid var(--cor-borda);
+}
+:root[data-visual='b'] .sync-selo {
+  border: 0;
+  background: transparent;
+  padding: 0 6px;
+}
+:root[data-visual='b'] .sync-contador {
+  background: transparent;
+  color: var(--cor-texto-suave);
+  padding: 0;
+}
+
+:root[data-visual='b'] h1,
+:root[data-visual='b'] .cabecalho-pagina h1,
+:root[data-visual='b'] .exame-animal {
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+/* Títulos de seção: rótulo pequeno em maiúsculas com traço embaixo. */
+:root[data-visual='b'] .secao-titulo {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--cor-texto-suave);
+}
+:root[data-visual='b'] .contagem {
+  background: none;
+  padding: 0;
+  min-width: 0;
+  font-size: inherit;
+  color: var(--cor-texto-suave);
+}
+:root[data-visual='b'] .etapa-titulo {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+/* Sem cartões: os blocos são separados por espaço e traço fino. */
+:root[data-visual='b'] .cartao {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+:root[data-visual='b'] .secao,
+:root[data-visual='b'] .conteudo > section.cartao,
+:root[data-visual='b'] .conteudo > form.cartao {
+  padding-top: 4px;
+}
+
+/* Listas: linhas de ponta a ponta com traço fino entre elas. */
+:root[data-visual='b'] .lista-cartoes {
+  gap: 0;
+  grid-template-columns: 1fr;
+  border-top: 1px solid var(--cor-borda);
+}
+:root[data-visual='b'] .lista-cartoes > li.cartao {
+  padding: 12px 0;
+  min-height: 62px;
+  justify-content: center;
+  border-bottom: 1px solid var(--cor-borda);
+}
+:root[data-visual='b'] .lista-cartoes > li.cartao:active {
+  background: var(--cor-superficie-2);
+}
+:root[data-visual='b'] .lista-cartoes > li strong,
+:root[data-visual='b'] .cartao-link strong {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+:root[data-visual='b'] .cartao.cartao-link {
+  padding: 14px 32px 14px 0;
+  border-top: 1px solid var(--cor-borda);
+  border-bottom: 1px solid var(--cor-borda);
+}
+:root[data-visual='b'] .cartao.cartao-link::after {
+  right: 0;
+}
+:root[data-visual='b'] .secao .vazio {
+  border: 0;
+  padding: 0;
+}
+
+/* Botões: principal sólido, secundário só com traço fino. */
+:root[data-visual='b'] .botao {
+  border-radius: 10px;
+  border: 1px solid var(--cor-borda);
+  background: transparent;
+}
+:root[data-visual='b'] .botao-primario,
+:root[data-visual='b'] .botao-primario:active {
+  background: var(--cor-marca);
+  border-color: var(--cor-marca);
+}
+:root[data-visual='b'] .botao-pequeno {
+  border: 0;
+  color: var(--cor-marca);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 0 4px;
+}
+:root[data-visual='b'] .botao-fechar,
+:root[data-visual='b'] .botao-fechar:active {
+  background: var(--cor-erro);
+  border-color: var(--cor-erro);
+}
+:root[data-visual='b'] .escolha-op.marcado {
+  background: var(--cor-marca);
+  border-color: var(--cor-marca);
+  color: var(--cor-marca-texto);
+}
+
+/* Abas sublinhadas. */
+:root[data-visual='b'] .abas {
+  gap: 20px;
+  border-bottom: 1px solid var(--cor-borda);
+}
+:root[data-visual='b'] .abas a,
+:root[data-visual='b'] .abas button {
+  border: 0;
+  border-radius: 0;
+  padding: 0 2px;
+  min-height: 44px;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+:root[data-visual='b'] .abas a[aria-current='page'],
+:root[data-visual='b'] .abas button[aria-pressed='true'] {
+  background: transparent;
+  color: var(--cor-texto);
+  border-bottom-color: var(--cor-marca);
+}
+
+/* Campos: só a linha de baixo. */
+:root[data-visual='b'] .campo input,
+:root[data-visual='b'] .campo select,
+:root[data-visual='b'] .form input,
+:root[data-visual='b'] .form select {
+  border: 0;
+  border-bottom: 1px solid var(--cor-borda);
+  border-radius: 0;
+  padding: 0 2px;
+  background: transparent;
+}
+:root[data-visual='b'] .campo,
+:root[data-visual='b'] .form label {
+  font-size: 1rem;
+  color: var(--cor-texto-suave);
+}
+:root[data-visual='b'] .campo input,
+:root[data-visual='b'] .form input {
+  color: var(--cor-texto);
+}
+
+:root[data-visual='b'] .etapa-barra,
+:root[data-visual='b'] .etapa.atual .etapa-barra {
+  height: 3px;
+  border-radius: 0;
+}
+
+:root[data-visual='b'] .fab {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--cor-marca);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
+}
+
+:root[data-visual='b'] .menu-lista,
+:root[data-visual='b'] .sync-painel {
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+:root[data-visual='b'] .selo-alerta {
+  border: 0;
+  padding: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
