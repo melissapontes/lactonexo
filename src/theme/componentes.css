@@ -805,3 +805,6 @@ body::after {
     display: none;
   }
 }
+.tabela-resp thead th {
+  white-space: nowrap;
+}

@@ -129,6 +129,9 @@
     overflow: hidden;
     clip: rect(0 0 0 0);
   }
+  .barra-linha:first-child .barra-marca {
+    min-width: 44px;
+  }
   .barra {
     padding-left: 12px;
     padding-right: 12px;
