@@ -10,7 +10,7 @@ export interface Registro {
   excluido_em: string | null;
 }
 
-export type Perfil = 'admin' | 'veterinario';
+export type Perfil = 'admin' | 'veterinario' | 'aluno';
 
 export interface Usuario extends Registro {
   nome: string;
@@ -18,6 +18,10 @@ export interface Usuario extends Registro {
   perfil: Perfil;
   crmv?: string;
   ativo: boolean;
+  /** Professor adiciona alunos nas fazendas que criou. Marcado só no banco. */
+  professor?: boolean;
+  /** Aluno com senha temporária: troca no 1º acesso. */
+  trocar_senha?: boolean;
 }
 
 export interface Propriedade extends Registro {

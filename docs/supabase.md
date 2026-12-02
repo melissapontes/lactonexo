@@ -41,3 +41,22 @@ Propriedades que já existiam antes dos grupos de trabalho ganham como dono quem
 
 Edite `server/sql/*.sql` ou `supabase/camada-supabase.sql` e rode `npm run supabase:sql` para gerar de novo
 `supabase/instalar.sql`. Depois cole o arquivo novo no SQL Editor.
+
+## Professores e alunos
+
+- **Professor** (`usuario.professor = true`, marcado só no SQL Editor) adiciona alunos nas fazendas que ele criou:
+  Propriedade → Editar → Quem tem acesso → Adicionar aluno (nome, e-mail, senha temporária).
+- O app chama `POST /api/alunos` (função da Vercel em `api/alunos.ts`). Ela pergunta ao banco
+  (`app_adicionar_aluno`, com o login do professor) se pode; só então cria o login no Supabase Auth com a
+  chave secreta e o banco põe o aluno no grupo da fazenda. Se o e-mail já tem cadastro, só associa (a senha não muda).
+- **Aluno** (`perfil = 'aluno'`): no 1º acesso o app pede uma senha nova. Aluno não dá acesso a ninguém;
+  só professor dá acesso a aluno (garantido em `app_adicionar_membro` e no `sync_push`).
+- Qualquer usuário troca a senha em ☰ → Perfil.
+
+Configuração (uma vez):
+1. Vercel → Settings → Environment Variables: `SUPABASE_SECRET_KEY` = a chave secreta do Supabase
+   (Project Settings → API Keys → Secret key, `sb_secret_…`, ou a antiga `service_role`). Redeploy.
+   Essa chave nunca vai para o app; só a função de servidor a lê.
+2. Colar o `supabase/instalar.sql` novo no SQL Editor.
+3. Marcar os professores:
+   `update usuario set professor = true, versao = nextval('sync_seq') where lower(email) in ('email1', 'email2');`

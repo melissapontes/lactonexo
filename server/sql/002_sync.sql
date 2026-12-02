@@ -80,6 +80,14 @@ language sql stable as $$
     where a.usuario_id = p_usuario and a.propriedade_id = p_propriedade and a.papel = 'dono' and a.excluido_em is null)
 $$;
 
+-- Quem pode dar acesso a quem: aluno não dá acesso a ninguém; só professor dá acesso a aluno.
+create or replace function sync_pode_dar_acesso(p_quem uuid, p_alvo uuid) returns boolean
+language sql stable as $$
+  select coalesce((select perfil <> 'aluno' from usuario where id = p_quem), false)
+     and (coalesce((select perfil <> 'aluno' from usuario where id = p_alvo), true)
+          or coalesce((select professor from usuario where id = p_quem), false))
+$$;
+
 /**
  * Recebe um lote de operações do aparelho. Idempotente: op_id já recebido é aceito sem reaplicar.
  * Retorna { aceitas: [op_id], rejeitadas: [{op_id, motivo}], adiadas: [op_id], hlc_servidor }.
@@ -138,6 +146,8 @@ begin
       v_campos := (op->'campos') - 'id' - 'versao' - 'organizacao_id' - 'senha_hash' - 'atualizado_por';
       if v_tab not in ('animal', 'visita', 'atribuicao') then v_campos := v_campos - 'propriedade_id'; end if;
       if v_tab = 'usuario' and not v_admin then raise exception 'Sem permissão para alterar usuários'; end if;
+      -- Professor, aluno e troca de senha só mudam pelas funções próprias, nunca pelo aparelho.
+      if v_tab = 'usuario' then v_campos := v_campos - 'perfil' - 'professor' - 'trocar_senha'; end if;
       if v_tab = 'regra' and not v_admin then raise exception 'Sem permissão para alterar %', v_tab; end if;
       if v_tab = 'atribuicao' then
         -- Só o dono da propriedade mexe no grupo, e só em membros: o papel nunca vem do aparelho.
@@ -227,6 +237,10 @@ begin
         end if;
         if v_tab = 'atribuicao' and not sync_eh_dono(p_usuario, v_prop) then
           raise exception 'Só o dono da propriedade altera quem tem acesso';
+        end if;
+        if v_tab = 'atribuicao' and v_novo->>'excluido_em' is null
+           and not sync_pode_dar_acesso(p_usuario, (v_novo->>'usuario_id')::uuid) then
+          raise exception 'Sem permissão para dar acesso a esta pessoa';
         end if;
         if v_tab = 'propriedade' and v_atual is not null and 'excluido_em' = any(v_aplicados)
            and v_novo->>'excluido_em' is not null and not sync_eh_dono(p_usuario, v_prop) then

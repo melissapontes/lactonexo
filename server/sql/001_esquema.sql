@@ -32,6 +32,11 @@ create table if not exists usuario (
   senha_hash text -- só no servidor; nunca vai para o cliente
 );
 create unique index if not exists usuario_email on usuario (lower(email));
+-- Professor e aluno: o professor cria alunos nas fazendas que ele criou; o aluno troca a senha temporária no 1º acesso.
+alter table usuario add column if not exists professor boolean not null default false;
+alter table usuario add column if not exists trocar_senha boolean not null default false;
+alter table usuario drop constraint if exists usuario_perfil_check;
+alter table usuario add constraint usuario_perfil_check check (perfil in ('admin', 'veterinario', 'aluno'));
 
 create table if not exists propriedade (
   id uuid primary key, organizacao_id uuid not null references organizacao(id),

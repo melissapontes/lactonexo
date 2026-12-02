@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { sessaoAtual } from '../sync/sessao';
+import { sessaoAtual, tokenAcesso } from '../sync/sessao';
 import { supabase } from '../sync/supabase';
 import { useOnline } from '../sync/useEstadoSync';
 import { ErroParaUsuario, textoErro } from '../lib/mensagens';
@@ -9,6 +9,16 @@ interface Membro {
   nome: string;
   email: string;
   papel: 'dono' | 'membro';
+  aluno?: boolean;
+}
+
+/** Senha temporária sugerida: fácil de ditar (sem letras parecidas como l/1, O/0). */
+export function sugerirSenha() {
+  const letras = 'abcdefghjkmnpqrstuvwxyz';
+  const numeros = '23456789';
+  const n = new Uint32Array(8);
+  crypto.getRandomValues(n);
+  return Array.from(n, (v, i) => (i < 5 ? letras : numeros)[v % (i < 5 ? letras.length : numeros.length)]).join('');
 }
 
 /**
@@ -21,12 +31,16 @@ export function EquipePropriedade({ propriedadeId }: { propriedadeId: string }) 
   const [msg, setMsg] = useState('');
   const [enviando, setEnviando] = useState(false);
   const eu = sessaoAtual()?.usuario.id;
+  const professor = Boolean(sessaoAtual()?.usuario.professor);
+  const aluno = sessaoAtual()?.usuario.perfil === 'aluno';
+  const [senhaSugerida, setSenhaSugerida] = useState(sugerirSenha);
+  const [msgAluno, setMsgAluno] = useState('');
   const souDono = equipe?.some((m) => m.usuario_id === eu && m.papel === 'dono') ?? false;
 
   const chamar = useCallback(async (fn: string, args: Record<string, unknown>) => {
     const { data, error } = await supabase().rpc(fn, args);
     // Só as frases escritas para o usuário (ex.: e-mail sem cadastro) aparecem na tela.
-    if (error) throw /^(Não há usuário|Só o dono)/.test(error.message) ? new ErroParaUsuario(error.message) : new Error(error.message);
+    if (error) throw /^(Não há usuário|Só |Aluno não)/.test(error.message) ? new ErroParaUsuario(error.message) : new Error(error.message);
     setEquipe(data as Membro[]);
   }, []);
 
@@ -46,7 +60,7 @@ export function EquipePropriedade({ propriedadeId }: { propriedadeId: string }) 
           {equipe.map((m) => (
             <li key={m.usuario_id} style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
               <span style={{ minWidth: 0 }}>
-                <strong>{m.nome}</strong> <span className="suave">{m.papel === 'dono' ? '· dono' : ''}</span>
+                <strong>{m.nome}</strong> <span className="suave">{m.papel === 'dono' ? '· dono' : m.aluno ? '· aluno' : ''}</span>
                 <br />
                 <span className="suave" style={{ overflowWrap: 'anywhere' }}>{m.email}</span>
               </span>
@@ -74,9 +88,72 @@ export function EquipePropriedade({ propriedadeId }: { propriedadeId: string }) 
           ))}
         </ul>
       )}
-      {souDono && (
+      {souDono && professor && (
         <form
           className="form"
+          data-testid="form-aluno"
+          style={{ marginTop: 12 }}
+          aria-labelledby="t-aluno"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const f = new FormData(form);
+            const email = String(f.get('email') ?? '').trim();
+            const senha = String(f.get('senha') ?? '').trim();
+            if (!email) return;
+            setEnviando(true);
+            setMsgAluno('');
+            try {
+              const r = await fetch('/api/alunos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await tokenAcesso()}` },
+                body: JSON.stringify({ propriedade_id: propriedadeId, email, nome: String(f.get('nome') ?? ''), senha }),
+              });
+              const dados = (await r.json().catch(() => ({}))) as { erro?: string; situacao?: string; equipe?: Membro[] };
+              if (!r.ok) {
+                setMsgAluno(r.status < 500 && dados.erro ? dados.erro : 'Não foi possível adicionar o aluno agora. Tente de novo.');
+                return;
+              }
+              if (dados.equipe) setEquipe(dados.equipe);
+              form.reset();
+              setSenhaSugerida(sugerirSenha());
+              setMsgAluno(
+                dados.situacao === 'criado'
+                  ? `Aluno adicionado. Passe ao aluno o e-mail ${email} e a senha temporária ${senha}. No primeiro acesso, o aluno cria a própria senha.`
+                  : dados.situacao === 'ja_tinha'
+                    ? 'Essa pessoa já tem acesso a esta propriedade.'
+                    : 'Aluno adicionado. Esse e-mail já tinha cadastro no app, então a senha dele continua a mesma.',
+              );
+            } catch {
+              setMsgAluno('Sem conexão com o servidor. Tente quando tiver sinal.');
+            } finally {
+              setEnviando(false);
+            }
+          }}
+        >
+          <h3 id="t-aluno" style={{ margin: '8px 0 0', fontSize: '1rem' }}>Adicionar aluno</h3>
+          <label className="campo">
+            Nome do aluno
+            <input name="nome" autoComplete="off" />
+          </label>
+          <label className="campo">
+            E-mail do aluno
+            <input name="email" type="email" inputMode="email" autoComplete="off" required />
+          </label>
+          <label className="campo">
+            Senha temporária
+            <input name="senha" key={senhaSugerida} defaultValue={senhaSugerida} autoComplete="off" autoCapitalize="none" spellCheck={false} minLength={6} required />
+          </label>
+          <button type="submit" className="botao" disabled={!online || enviando}>
+            {enviando ? 'Salvando…' : 'Adicionar aluno'}
+          </button>
+          {msgAluno && <p className="suave" role="status" style={{ margin: 0, overflowWrap: 'anywhere' }}>{msgAluno}</p>}
+        </form>
+      )}
+      {souDono && !aluno && (
+        <form
+          className="form"
+          style={{ marginTop: 12 }}
           onSubmit={async (e) => {
             e.preventDefault();
             const form = e.currentTarget;

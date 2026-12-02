@@ -208,6 +208,29 @@ d('sync no servidor', () => {
     expect(p.mudancas.some((m: { tabela: string; registro: { id: string } }) => m.tabela === 'propriedade' && m.registro.id === nova)).toBe(true);
   });
 
+  it('aluno: só professor dá acesso a aluno; aluno não dá acesso a ninguém nem vira professor', async () => {
+    const aluno = randomUUID();
+    await db.query(`insert into usuario (id, organizacao_id, nome, email, perfil) values ($1,$2,'duda','duda@teste.br','aluno')`, [aluno, org]);
+    const sitio = randomUUID();
+    expect((await push(vetC, [op('propriedade', sitio, { nome: 'Sítio C' }, hlc(1000, 'caio'))])).rejeitadas).toEqual([]);
+    // Vet dono, mas não professor: não põe aluno.
+    const r1 = await push(vetC, [op('atribuicao', randomUUID(), { usuario_id: aluno, propriedade_id: sitio }, hlc(1001, 'caio'))]);
+    expect(r1.rejeitadas[0].motivo).toBe('Sem permissão para dar acesso a esta pessoa');
+    // Professor dono põe.
+    await db.query('update usuario set professor = true where id = $1', [vetC]);
+    expect((await push(vetC, [op('atribuicao', randomUUID(), { usuario_id: aluno, propriedade_id: sitio }, hlc(1002, 'caio'))])).rejeitadas).toEqual([]);
+    // Aluno dono da própria fazenda não dá acesso a ninguém.
+    const dela = randomUUID();
+    expect((await push(aluno, [op('propriedade', dela, { nome: 'Sítio D' }, hlc(1003, 'duda'))])).rejeitadas).toEqual([]);
+    const r2 = await push(aluno, [op('atribuicao', randomUUID(), { usuario_id: vetA, propriedade_id: dela }, hlc(1004, 'duda'))]);
+    expect(r2.rejeitadas[0].motivo).toBe('Sem permissão para dar acesso a esta pessoa');
+    // Nem o admin muda professor/perfil pelo aparelho.
+    await push(admin, [op('usuario', vetA, { professor: true, perfil: 'admin' }, hlc(1005, 'adm'))]);
+    const u = await db.query('select professor, perfil from usuario where id = $1', [vetA]);
+    expect(u.rows).toEqual([{ professor: false, perfil: 'veterinario' }]);
+    await db.query('update usuario set professor = false where id = $1', [vetC]);
+  });
+
   it('vet não altera usuários nem atribuições', async () => {
     const r = await push(vetA, [op('atribuicao', randomUUID(), { usuario_id: vetA, propriedade_id: randomUUID() }, hlc(800))]);
     expect(r.rejeitadas).toHaveLength(1);

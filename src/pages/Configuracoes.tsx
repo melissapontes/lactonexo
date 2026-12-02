@@ -13,6 +13,7 @@ import { ConfigInstalar } from '../components/ConfigInstalar';
 import { carregarExemploLaudo, exemploJaCarregado } from '../modules/mastite/seed-laudo';
 import { useNavigate } from 'react-router-dom';
 import { TEM_SERVIDOR, sair } from '../sync/sessao';
+import { descricaoPerfil } from './Perfil';
 import { useSessao } from '../sync/useSessao';
 import { textoErro } from '../lib/mensagens';
 
@@ -70,7 +71,7 @@ export function Configuracoes() {
         <section className="cartao" aria-labelledby="t-conta">
           <h2 id="t-conta">Conta</h2>
           <p>
-            {sessao.usuario.nome} · {sessao.usuario.email} · {sessao.usuario.perfil === 'admin' ? 'Administrador' : 'Veterinário'}
+            {sessao.usuario.nome} · {sessao.usuario.email} · {descricaoPerfil(sessao.usuario)}
           </p>
           <button
             type="button"
