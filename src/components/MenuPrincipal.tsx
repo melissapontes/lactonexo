@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { APP } from '../config/app';
 import { db } from '../db/db';
 import { instalarApp, useInstalar } from '../lib/instalar';
-import { TEM_SERVIDOR, sair, sessaoAtual } from '../sync/sessao';
+import { MODO_SERVIDOR, TEM_SERVIDOR, sair, sessaoAtual } from '../sync/sessao';
 import { confirmar } from './Confirmar';
 import './MenuPrincipal.css';
 
@@ -64,6 +64,7 @@ export function MenuPrincipal() {
           )}
           <Link to="/configuracoes">Configurações</Link>
           <Link to="/configuracoes#backup">Backup</Link>
+          {MODO_SERVIDOR === 'supabase' && sessaoAtual() && <Link to="/perfil">Perfil</Link>}
           <Link to="/creditos">Créditos</Link>
           {TEM_SERVIDOR && sessaoAtual() && (
             <button

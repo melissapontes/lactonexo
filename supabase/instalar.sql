@@ -35,6 +35,11 @@ create table if not exists usuario (
   senha_hash text -- só no servidor; nunca vai para o cliente
 );
 create unique index if not exists usuario_email on usuario (lower(email));
+-- Professor e aluno: o professor cria alunos nas fazendas que ele criou; o aluno troca a senha temporária no 1º acesso.
+alter table usuario add column if not exists professor boolean not null default false;
+alter table usuario add column if not exists trocar_senha boolean not null default false;
+alter table usuario drop constraint if exists usuario_perfil_check;
+alter table usuario add constraint usuario_perfil_check check (perfil in ('admin', 'veterinario', 'aluno'));
 
 create table if not exists propriedade (
   id uuid primary key, organizacao_id uuid not null references organizacao(id),
@@ -185,6 +190,8 @@ begin
     'antibiograma_amostra','antibiograma_resultado'] loop
     execute format('create index if not exists %I on %I (versao)', t || '_versao', t);
     execute format('create index if not exists %I on %I (propriedade_id, versao)', t || '_prop_versao', t);
+    -- Quem cadastrou o registro (definido pelo servidor): cada um só exclui o que cadastrou; professor exclui tudo que vê.
+    execute format('alter table %I add column if not exists criado_por uuid', t);
   end loop;
 end $$;
 
@@ -327,6 +334,32 @@ language sql stable as $$
     where a.usuario_id = p_usuario and a.propriedade_id = p_propriedade and a.papel = 'dono' and a.excluido_em is null)
 $$;
 
+-- Quem pode dar acesso a quem: aluno não dá acesso a ninguém; só professor dá acesso a aluno.
+create or replace function sync_pode_dar_acesso(p_quem uuid, p_alvo uuid) returns boolean
+language sql stable as $$
+  select coalesce((select perfil <> 'aluno' from usuario where id = p_quem), false)
+     and (coalesce((select perfil <> 'aluno' from usuario where id = p_alvo), true)
+          or coalesce((select professor from usuario where id = p_quem), false))
+$$;
+
+-- Quem cadastrou o registro: coluna criado_por; para registros antigos, quem mandou a primeira operação
+-- (e, na propriedade, o dono).
+create or replace function sync_criador(p_tabela text, p_id uuid, p_atual jsonb) returns uuid
+language sql stable as $$
+  select coalesce(
+    (p_atual->>'criado_por')::uuid,
+    (select o.usuario_id from sync_operacao o where o.tabela = p_tabela and o.registro_id = p_id order by o.recebida_em limit 1),
+    case when p_tabela = 'propriedade' then
+      (select a.usuario_id from atribuicao a where a.propriedade_id = p_id and a.papel = 'dono' and a.excluido_em is null limit 1) end)
+$$;
+
+create or replace function sync_pode_excluir(p_quem uuid, p_criador uuid) returns boolean
+language sql stable as $$
+  select coalesce(p_criador = p_quem, false)
+      or (exists (select 1 from usuario where id = p_quem and professor and perfil <> 'aluno')
+          and not exists (select 1 from usuario where id = p_criador and professor and perfil <> 'aluno'))
+$$;
+
 /**
  * Recebe um lote de operações do aparelho. Idempotente: op_id já recebido é aceito sem reaplicar.
  * Retorna { aceitas: [op_id], rejeitadas: [{op_id, motivo}], adiadas: [op_id], hlc_servidor }.
@@ -382,9 +415,11 @@ begin
       if v_hlc is null then raise exception 'Operação sem HLC'; end if;
 
       -- Campos que o aparelho nunca define.
-      v_campos := (op->'campos') - 'id' - 'versao' - 'organizacao_id' - 'senha_hash' - 'atualizado_por';
+      v_campos := (op->'campos') - 'id' - 'versao' - 'organizacao_id' - 'senha_hash' - 'atualizado_por' - 'criado_por';
       if v_tab not in ('animal', 'visita', 'atribuicao') then v_campos := v_campos - 'propriedade_id'; end if;
       if v_tab = 'usuario' and not v_admin then raise exception 'Sem permissão para alterar usuários'; end if;
+      -- Professor, aluno e troca de senha só mudam pelas funções próprias, nunca pelo aparelho.
+      if v_tab = 'usuario' then v_campos := v_campos - 'perfil' - 'professor' - 'trocar_senha'; end if;
       if v_tab = 'regra' and not v_admin then raise exception 'Sem permissão para alterar %', v_tab; end if;
       if v_tab = 'atribuicao' then
         -- Só o dono da propriedade mexe no grupo, e só em membros: o papel nunca vem do aparelho.
@@ -396,9 +431,13 @@ begin
       end if;
 
       execute format('select to_jsonb(t) from %I t where id = $1', v_tab) into v_atual using v_id;
+      -- Aluno só trabalha nas fazendas em que o professor o colocou: não cadastra propriedade.
+      if v_tab = 'propriedade' and v_atual is null and u.perfil = 'aluno' then
+        raise exception 'Aluno não cadastra propriedade';
+      end if;
       -- Um animal e uma visita pertencem a uma só propriedade: depois de criados, não mudam de propriedade.
       if v_tab in ('animal', 'visita') and v_atual is not null then v_campos := v_campos - 'propriedade_id'; end if;
-      v_novo := coalesce(v_atual, jsonb_build_object('id', v_id, 'criado_em', coalesce(v_campos->>'criado_em', now()::text)));
+      v_novo := coalesce(v_atual, jsonb_build_object('id', v_id, 'criado_em', coalesce(v_campos->>'criado_em', now()::text), 'criado_por', p_usuario));
       v_campos := v_campos - 'criado_em';
       v_aplicados := '{}';
 
@@ -475,13 +514,17 @@ begin
         if v_tab = 'atribuicao' and not sync_eh_dono(p_usuario, v_prop) then
           raise exception 'Só o dono da propriedade altera quem tem acesso';
         end if;
-        if v_tab = 'propriedade' and v_atual is not null and 'excluido_em' = any(v_aplicados)
-           and v_novo->>'excluido_em' is not null and not sync_eh_dono(p_usuario, v_prop) then
-          raise exception 'Só o dono pode excluir a propriedade';
+        if v_tab = 'atribuicao' and v_novo->>'excluido_em' is null
+           and not sync_pode_dar_acesso(p_usuario, (v_novo->>'usuario_id')::uuid) then
+          raise exception 'Sem permissão para dar acesso a esta pessoa';
         end if;
-        if v_tab in ('animal', 'visita') and v_atual is not null and 'excluido_em' = any(v_aplicados)
-           and v_novo->>'excluido_em' is not null and not sync_eh_dono(p_usuario, v_prop) then
-          raise exception 'Só o dono da propriedade pode excluir %', case v_tab when 'animal' then 'animais' else 'visitas' end;
+        -- Exclusão: cada um só exclui o que cadastrou. Professor também exclui o que outros cadastraram no que ele vê,
+        -- menos o que outro professor cadastrou. A fazenda inteira só quem a criou exclui.
+        if v_tab in ('propriedade', 'animal', 'visita', 'conduta', 'foto', 'antibiograma_resultado')
+           and v_atual is not null and 'excluido_em' = any(v_aplicados) and v_novo->>'excluido_em' is not null
+           and not (case when v_tab = 'propriedade' then coalesce(sync_criador(v_tab, v_id, v_atual) = p_usuario, false)
+                         else sync_pode_excluir(p_usuario, sync_criador(v_tab, v_id, v_atual)) end) then
+          raise exception 'Você só exclui o que cadastrou';
         end if;
 
         if v_tab = 'atribuicao' and v_atual is null then v_novo := v_novo || '{"papel": "membro"}'; end if;
@@ -598,6 +641,17 @@ begin
   end loop;
 end $$;
 
+-- Registros de antes da coluna criado_por: preenche com quem mandou a primeira operação (propriedade: o dono).
+do $$
+declare t text;
+begin
+  foreach t in array array['propriedade', 'animal', 'visita', 'conduta', 'foto', 'antibiograma_resultado'] loop
+    execute format(
+      'update %1$I r set criado_por = sync_criador(%1$L, r.id, ''{}''::jsonb), versao = nextval(''sync_seq'') '
+      'where r.criado_por is null and sync_criador(%1$L, r.id, ''{}''::jsonb) is not null', t);
+  end loop;
+end $$;
+
 
 -- Itens padrão de catálogo e regras, com os MESMOS ids que o app cria offline (src/lib/uuid.ts → uuidDeTexto).
 create or replace function lx_garantir_catalogo(p_org uuid) returns void
@@ -647,6 +701,11 @@ $$;
 --       app_sync_push(p_ops)              → envia operações (mesma regra de conflito do servidor próprio)
 --       app_sync_pull(p_cursor, …)        → baixa só o que o usuário pode ver
 --       app_equipe / app_adicionar_membro / app_remover_membro → grupo de trabalho da propriedade
+--       app_adicionar_aluno              → professor põe aluno na fazenda que ele criou (o usuário novo é criado
+--                                          pela função de servidor api/alunos.ts, que tem a chave secreta)
+--       app_senha_trocada                → o aluno já trocou a senha temporária
+--   * Professor: coluna usuario.professor, marcada só no SQL Editor. Aluno: perfil 'aluno', vem do app_metadata
+--     (que só a chave secreta grava). Aluno não dá acesso a ninguém; só professor dá acesso a aluno.
 --   * As funções internas (sync_push/sync_pull com p_usuario) não podem ser chamadas pela API.
 --   * Fotos: bucket privado "fotos"; cada arquivo só pode ser gravado/lido por quem tem acesso à propriedade.
 -- ============================================================================
@@ -695,6 +754,12 @@ create or replace function lx_auth_novo_usuario() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   perform lx_criar_usuario(new.id, new.email, coalesce(new.raw_user_meta_data, '{}'::jsonb));
+  -- Aluno criado pelo professor (app_metadata só é gravado com a chave secreta, nunca pelo próprio usuário).
+  if new.raw_app_meta_data->>'lx_perfil' = 'aluno' then
+    update usuario set perfil = 'aluno', professor = false, trocar_senha = true,
+      versao = nextval('sync_seq'), atualizado_em = now(), atualizado_por = 'sistema'
+    where id = new.id;
+  end if;
   return new;
 end $$;
 
@@ -729,7 +794,8 @@ end $$;
 
 create or replace function app_perfil() returns jsonb
 language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('id', id, 'nome', nome, 'email', email, 'perfil', perfil, 'organizacao_id', organizacao_id)
+  select jsonb_build_object('id', id, 'nome', nome, 'email', email, 'perfil', perfil, 'organizacao_id', organizacao_id,
+    'professor', professor and perfil <> 'aluno', 'trocar_senha', trocar_senha)
   from usuario where id = auth.uid() and ativo and excluido_em is null
 $$;
 
@@ -756,7 +822,7 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   if not sync_tem_acesso(auth.uid(), false, p_propriedade) then raise exception 'Sem permissão nesta propriedade'; end if;
   return coalesce((
-    select jsonb_agg(jsonb_build_object('usuario_id', u.id, 'nome', u.nome, 'email', u.email, 'papel', a.papel)
+    select jsonb_agg(jsonb_build_object('usuario_id', u.id, 'nome', u.nome, 'email', u.email, 'papel', a.papel, 'aluno', u.perfil = 'aluno')
                      order by a.papel = 'membro', u.nome)
     from atribuicao a join usuario u on u.id = a.usuario_id
     where a.propriedade_id = p_propriedade and a.excluido_em is null and u.ativo and u.excluido_em is null), '[]'::jsonb);
@@ -772,6 +838,8 @@ begin
   select * into v_u from usuario where lower(email) = lower(trim(p_email)) and ativo and excluido_em is null;
   if not found then raise exception 'Não há usuário do LactoNexo com esse e-mail.'; end if;
   if sync_tem_acesso(v_u.id, false, p_propriedade) then return app_equipe(p_propriedade); end if;
+  if exists (select 1 from usuario where id = auth.uid() and perfil = 'aluno') then raise exception 'Aluno não dá acesso a outras pessoas.'; end if;
+  if not sync_pode_dar_acesso(auth.uid(), v_u.id) then raise exception 'Só professores adicionam alunos.'; end if;
   select organizacao_id into v_org from propriedade where id = p_propriedade;
   insert into atribuicao (id, organizacao_id, usuario_id, propriedade_id, papel, atualizado_por, versao)
   values (gen_random_uuid(), v_org, v_u.id, p_propriedade, 'membro', auth.uid()::text, nextval('sync_seq'));
@@ -787,6 +855,49 @@ begin
   update atribuicao set excluido_em = now(), atualizado_em = now(), atualizado_por = auth.uid()::text, versao = nextval('sync_seq')
   where propriedade_id = p_propriedade and usuario_id = p_usuario and papel = 'membro' and excluido_em is null;
   return app_equipe(p_propriedade);
+end $$;
+
+-- ---------- Professor e aluno (precisa de internet) ----------
+
+-- O professor põe um aluno na fazenda que ELE criou. Chamada pelo app (via api/alunos.ts) com o login do professor:
+--   e-mail sem cadastro → {situacao: 'criar'} (a função de servidor cria o usuário e chama de novo);
+--   e-mail com cadastro → o aluno entra no grupo da fazenda → {situacao: 'associado' | 'ja_tinha', equipe}.
+create or replace function app_adicionar_aluno(p_propriedade uuid, p_email text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_eu usuario%rowtype; v_u usuario%rowtype; v_org uuid; v_email text := lower(trim(coalesce(p_email, '')));
+begin
+  perform pg_advisory_xact_lock(7311);
+  select * into v_eu from usuario where id = auth.uid() and ativo and excluido_em is null;
+  if not found or not v_eu.professor or v_eu.perfil = 'aluno' then raise exception 'Só professores adicionam alunos.'; end if;
+  if not sync_eh_dono(v_eu.id, p_propriedade) then raise exception 'Só o professor que criou a fazenda adiciona alunos nela.'; end if;
+  if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then raise exception 'E-mail inválido.'; end if;
+  select * into v_u from usuario where lower(email) = v_email and ativo and excluido_em is null;
+  if not found then return jsonb_build_object('situacao', 'criar'); end if;
+  -- Garantia: usuário recém-criado como aluno (app_metadata) que ainda não está em fazenda nenhuma.
+  if v_u.perfil <> 'aluno'
+     and exists (select 1 from auth.users a where a.id = v_u.id and a.raw_app_meta_data->>'lx_perfil' = 'aluno')
+     and not exists (select 1 from atribuicao where usuario_id = v_u.id) then
+    update usuario set perfil = 'aluno', professor = false, trocar_senha = true,
+      versao = nextval('sync_seq'), atualizado_em = now(), atualizado_por = 'sistema'
+    where id = v_u.id;
+  end if;
+  if sync_tem_acesso(v_u.id, false, p_propriedade) then
+    return jsonb_build_object('situacao', 'ja_tinha', 'equipe', app_equipe(p_propriedade));
+  end if;
+  select organizacao_id into v_org from propriedade where id = p_propriedade;
+  insert into atribuicao (id, organizacao_id, usuario_id, propriedade_id, papel, atualizado_por, versao)
+  values (gen_random_uuid(), v_org, v_u.id, p_propriedade, 'membro', auth.uid()::text, nextval('sync_seq'));
+  return jsonb_build_object('situacao', 'associado', 'equipe', app_equipe(p_propriedade));
+end $$;
+
+-- O usuário trocou a senha (no 1º acesso ou no Perfil): não pede mais a troca.
+create or replace function app_senha_trocada() returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Sessão expirada' using errcode = '28000'; end if;
+  update usuario set trocar_senha = false, versao = nextval('sync_seq'), atualizado_em = now(), atualizado_por = auth.uid()::text
+  where id = auth.uid() and trocar_senha;
+  return app_perfil();
 end $$;
 
 -- Pode gravar/ler o arquivo da foto? (nome do arquivo no bucket = id da foto)
@@ -848,7 +959,8 @@ begin
   for f in
     select p.oid::regprocedure as assinatura from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind = 'f'
-      and p.proname not in ('app_perfil', 'app_sync_push', 'app_sync_pull', 'app_equipe', 'app_adicionar_membro', 'app_remover_membro', 'app_registrar_erro')
+      and p.proname not in ('app_perfil', 'app_sync_push', 'app_sync_pull', 'app_equipe', 'app_adicionar_membro', 'app_remover_membro', 'app_registrar_erro',
+                            'app_adicionar_aluno', 'app_senha_trocada')
   loop
     execute format('revoke execute on function %s from public, anon, authenticated', f.assinatura);
   end loop;
@@ -868,6 +980,10 @@ revoke execute on function app_remover_membro(uuid, uuid) from public, anon;
 grant execute on function app_equipe(uuid) to authenticated;
 grant execute on function app_adicionar_membro(uuid, text) to authenticated;
 grant execute on function app_remover_membro(uuid, uuid) to authenticated;
+revoke execute on function app_adicionar_aluno(uuid, text) from public, anon;
+revoke execute on function app_senha_trocada() from public, anon;
+grant execute on function app_adicionar_aluno(uuid, text) to authenticated;
+grant execute on function app_senha_trocada() to authenticated;
 revoke execute on function app_registrar_erro(jsonb) from public, anon;
 grant execute on function app_registrar_erro(jsonb) to authenticated;
 
@@ -887,3 +1003,7 @@ create policy "lx fotos enviar" on storage.objects for insert to authenticated
 create policy "lx fotos substituir" on storage.objects for update to authenticated
   using (bucket_id = 'fotos' and public.lx_pode_foto(name))
   with check (bucket_id = 'fotos' and public.lx_pode_foto(name));
+
+-- ---------- Professores ----------
+-- Para marcar um professor (rode no SQL Editor, trocando o e-mail):
+--   update usuario set professor = true, versao = nextval('sync_seq') where lower(email) = 'email.do.professor@exemplo.com';

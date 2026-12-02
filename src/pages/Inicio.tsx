@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, lerMeta } from '../db/db';
-import { TEM_SERVIDOR } from '../sync/sessao';
+import { TEM_SERVIDOR, sessaoAtual } from '../sync/sessao';
 import { salvar } from '../sync/mutacoes';
 import { tituloPagina } from '../config/app';
 import { Fab } from '../components/Fab';
@@ -21,6 +21,8 @@ export function Inicio() {
     for (const a of await db.animal.filter((x) => !x.excluido_em).toArray()) m.set(a.propriedade_id, (m.get(a.propriedade_id) ?? 0) + 1);
     return m;
   }, []);
+  // Aluno só vê as fazendas em que o professor o colocou: não cadastra propriedade.
+  const aluno = sessaoAtual()?.usuario.perfil === 'aluno';
   const [abrirForm, setAbrirForm] = useState(false);
   const [salvo, setSalvo] = useState('');
 
@@ -45,11 +47,11 @@ export function Inicio() {
   return (
     <main className="conteudo">
       <h1>Propriedades</h1>
-      <Fab rotulo={abrirForm ? 'Cancelar nova propriedade' : 'Nova propriedade'} aberto={abrirForm} aoTocar={() => setAbrirForm((v) => !v)} />
+      {!aluno && <Fab rotulo={abrirForm ? 'Cancelar nova propriedade' : 'Nova propriedade'} aberto={abrirForm} aoTocar={() => setAbrirForm((v) => !v)} />}
       <p className="visualmente-oculto" role="status">{salvo}</p>
       {salvo && !abrirForm && <p className="suave" style={{ margin: 0, color: 'var(--cor-ok)' }}>✓ {salvo}</p>}
 
-      {abrirForm && (
+      {abrirForm && !aluno && (
         <form className="cartao form" onSubmit={aoEnviar} aria-label="Nova propriedade">
           <label>
             Nome da propriedade

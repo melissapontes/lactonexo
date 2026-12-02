@@ -21,8 +21,10 @@ import { Conflitos } from './pages/Conflitos';
 import { Painel } from './pages/Painel';
 import { Creditos } from './pages/Creditos';
 import { Avisos } from './pages/Avisos';
+import { Perfil } from './pages/Perfil';
+import { PrimeiraSenha } from './pages/PrimeiraSenha';
 import { garantirRegras } from './modules/mastite/regras';
-import { MODO_SERVIDOR, TEM_SERVIDOR } from './sync/sessao';
+import { MODO_SERVIDOR, TEM_SERVIDOR, atualizarPerfil } from './sync/sessao';
 import { transporteHttp } from './sync/http';
 import { transporteSupabase } from './sync/supabase';
 import { configurarTransporte } from './sync/transporte';
@@ -49,6 +51,16 @@ export function App() {
     return () => window.removeEventListener('online', aoVoltarSinal);
   }, [sessao]);
 
+  // Perfil atualizado do servidor (professor, troca de senha pendente) ao abrir e quando volta o sinal.
+  const usuarioId = sessao?.usuario.id;
+  useEffect(() => {
+    if (MODO_SERVIDOR !== 'supabase' || !usuarioId) return;
+    const atualizar = () => void atualizarPerfil().catch(() => undefined);
+    atualizar();
+    window.addEventListener('online', atualizar);
+    return () => window.removeEventListener('online', atualizar);
+  }, [usuarioId]);
+
   if (TEM_SERVIDOR && sessao === undefined) return <Carregando />;
 
   return (
@@ -56,6 +68,8 @@ export function App() {
       <Onboarding>
         {TEM_SERVIDOR && !sessao ? (
           <Entrar />
+        ) : MODO_SERVIDOR === 'supabase' && sessao?.usuario.trocar_senha ? (
+          <PrimeiraSenha />
         ) : (
           <>
         <BarraStatus />
@@ -73,6 +87,7 @@ export function App() {
           <Route path="/visitas/:id/resumo" element={<Resumo />} />
           <Route path="/avisos" element={<Avisos />} />
           <Route path="/creditos" element={<Creditos />} />
+          <Route path="/perfil" element={<Perfil />} />
           <Route path="/conflitos" element={<Conflitos />} />
           <Route path="*" element={<Inicio />} />
         </Routes>

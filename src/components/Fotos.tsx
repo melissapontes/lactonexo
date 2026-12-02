@@ -4,6 +4,7 @@ import { db } from '../db/db';
 import type { TabelaSync } from '../db/tipos';
 import { adicionarFoto } from '../lib/fotos';
 import { excluir } from '../sync/mutacoes';
+import { usePodeExcluir } from '../sync/usePodeExcluir';
 import { textoErro } from '../lib/mensagens';
 
 function Miniatura({ fotoId, progresso }: { fotoId: string; progresso: string }) {
@@ -28,6 +29,7 @@ function Miniatura({ fotoId, progresso }: { fotoId: string; progresso: string })
 /** Fotos ligadas a um registro: câmera (ou galeria), compressão no aparelho e fila de envio com progresso. */
 export function FotosDo({ tabela, id }: { tabela: TabelaSync; id: string }) {
   const entrada = useRef<HTMLInputElement>(null);
+  const podeExcluir = usePodeExcluir();
   const [erro, setErro] = useState('');
   const [processando, setProcessando] = useState(false);
   const fotos = useLiveQuery(
@@ -45,7 +47,7 @@ export function FotosDo({ tabela, id }: { tabela: TabelaSync; id: string }) {
                 f.envio === 'enviada' ? 'enviada' : f.envio === 'enviando' ? `enviando ${Math.round(((f.bytes_enviados ?? 0) / (f.bytes || 1)) * 100)}%` : 'na fila'
               }
             />
-            <button type="button" className="remover-item" aria-label="Remover foto" title="Remover" onClick={() => void excluir('foto', f.id)}><span aria-hidden="true">✕</span></button>
+            {podeExcluir(f) && <button type="button" className="remover-item" aria-label="Remover foto" title="Remover" onClick={() => void excluir('foto', f.id)}><span aria-hidden="true">✕</span></button>}
           </div>
         ))}
       </div>

@@ -15,7 +15,7 @@ export interface Sessao {
   acesso: string;
   renovacao: string;
   renovacao_expira_em: string;
-  usuario: { id: string; nome: string; email: string; perfil: Perfil; organizacao_id: string };
+  usuario: { id: string; nome: string; email: string; perfil: Perfil; organizacao_id: string; professor?: boolean; trocar_senha?: boolean };
 }
 
 type Ouvinte = (s: Sessao | null) => void;
@@ -110,6 +110,59 @@ export async function renovarSessao(): Promise<boolean> {
   }
   // Token recusado: continua logado no app; a sincronização avisa para entrar de novo.
   return false;
+}
+
+/**
+ * Busca de novo o perfil no servidor (professor, troca de senha pendente…) e atualiza a sessão guardada.
+ * Sem internet ou com erro, fica como está: nunca desloga.
+ */
+export async function atualizarPerfil(): Promise<void> {
+  if (MODO_SERVIDOR !== 'supabase' || !atual) return;
+  const { data, error } = await supabase().rpc('app_perfil');
+  if (error || !data) return;
+  await mudarUsuario(data as Sessao['usuario']);
+}
+
+async function mudarUsuario(u: Sessao['usuario']) {
+  if (!atual || atual.usuario.id !== u.id) return;
+  if (JSON.stringify(atual.usuario) === JSON.stringify(u)) return;
+  await guardar({ ...atual, usuario: u });
+}
+
+/** Token do usuário logado no Supabase, para as funções de servidor (ex.: adicionar aluno). */
+export async function tokenAcesso(): Promise<string> {
+  if (MODO_SERVIDOR !== 'supabase') return '';
+  const { data } = await supabase().auth.getSession();
+  return data.session?.access_token ?? '';
+}
+
+/**
+ * Troca a senha do usuário logado (precisa de internet). Com `senhaAtual`, confere a senha atual antes.
+ * Retorna null quando deu certo, ou uma frase para mostrar na tela.
+ */
+export async function trocarSenha(nova: string, senhaAtual?: string): Promise<string | null> {
+  if (MODO_SERVIDOR !== 'supabase' || !atual) return 'Não foi possível trocar a senha agora.';
+  if (nova.length < 6) return 'A nova senha precisa ter pelo menos 6 caracteres.';
+  const sb = supabase();
+  if (senhaAtual !== undefined) {
+    const { error } = await sb.auth.signInWithPassword({ email: atual.usuario.email, password: senhaAtual });
+    if (error) {
+      if (error.status === 400 || /invalid login/i.test(error.message)) return 'Senha atual incorreta.';
+      throw error;
+    }
+  }
+  const { error } = await sb.auth.updateUser({ password: nova });
+  if (error) {
+    const t = `${error.code ?? ''} ${error.message}`;
+    if (/same_password|different from the old/i.test(t)) return 'A nova senha precisa ser diferente da atual.';
+    if (/weak_password|password should/i.test(t)) return 'Senha fraca. Use pelo menos 6 caracteres, misturando letras e números.';
+    if (/reauthentication/i.test(t)) return 'Por segurança, saia e entre de novo antes de trocar a senha.';
+    throw error;
+  }
+  const r = await sb.rpc('app_senha_trocada');
+  if (!r.error && r.data) await mudarUsuario(r.data as Sessao['usuario']);
+  else if (atual.usuario.trocar_senha) await mudarUsuario({ ...atual.usuario, trocar_senha: false });
+  return null;
 }
 
 export async function sair() {

@@ -208,6 +208,58 @@ d('sync no servidor', () => {
     expect(p.mudancas.some((m: { tabela: string; registro: { id: string } }) => m.tabela === 'propriedade' && m.registro.id === nova)).toBe(true);
   });
 
+  it('aluno: só professor dá acesso a aluno; aluno não dá acesso a ninguém nem vira professor', async () => {
+    const aluno = randomUUID();
+    await db.query(`insert into usuario (id, organizacao_id, nome, email, perfil) values ($1,$2,'duda','duda@teste.br','aluno')`, [aluno, org]);
+    const sitio = randomUUID();
+    expect((await push(vetC, [op('propriedade', sitio, { nome: 'Sítio C' }, hlc(1000, 'caio'))])).rejeitadas).toEqual([]);
+    // Vet dono, mas não professor: não põe aluno.
+    const r1 = await push(vetC, [op('atribuicao', randomUUID(), { usuario_id: aluno, propriedade_id: sitio }, hlc(1001, 'caio'))]);
+    expect(r1.rejeitadas[0].motivo).toBe('Sem permissão para dar acesso a esta pessoa');
+    // Professor dono põe.
+    await db.query('update usuario set professor = true where id = $1', [vetC]);
+    expect((await push(vetC, [op('atribuicao', randomUUID(), { usuario_id: aluno, propriedade_id: sitio }, hlc(1002, 'caio'))])).rejeitadas).toEqual([]);
+    // Aluno não cadastra propriedade.
+    const dela = randomUUID();
+    const r2 = await push(aluno, [op('propriedade', dela, { nome: 'Sítio D' }, hlc(1003, 'duda'))]);
+    expect(r2.rejeitadas[0].motivo).toBe('Aluno não cadastra propriedade');
+    // Aluno na fazenda do professor não dá acesso a ninguém (nem é dono).
+    const r3 = await push(aluno, [op('atribuicao', randomUUID(), { usuario_id: vetA, propriedade_id: sitio }, hlc(1004, 'duda'))]);
+    expect(r3.rejeitadas).toHaveLength(1);
+    // Aluno cadastra animal na fazenda em que está e exclui o que cadastrou, mas não o do professor.
+    const doAluno = randomUUID(), doProf = randomUUID(), doVet = randomUUID();
+    expect((await push(aluno, [op('animal', doAluno, { propriedade_id: sitio, identificacao: '10', ativo: true }, hlc(1006, 'duda'))])).rejeitadas).toEqual([]);
+    expect((await push(vetC, [op('animal', doProf, { propriedade_id: sitio, identificacao: '11', ativo: true }, hlc(1007, 'caio'))])).rejeitadas).toEqual([]);
+    const apagar = async (u: string, id: string, h: string) =>
+      (await push(u, [op('animal', id, { excluido_em: new Date().toISOString() }, h, await versao('animal', id))])).rejeitadas;
+    expect((await apagar(aluno, doProf, hlc(1008, 'duda')))[0].motivo).toBe('Você só exclui o que cadastrou');
+    expect(await apagar(aluno, doAluno, hlc(1009, 'duda'))).toEqual([]);
+    // Professor exclui o que aluno ou vet cadastrou no que ele vê, mas não o de outro professor.
+    const doAluno2 = randomUUID();
+    expect((await push(aluno, [op('animal', doAluno2, { propriedade_id: sitio, identificacao: '12', ativo: true }, hlc(1010, 'duda'))])).rejeitadas).toEqual([]);
+    expect(await apagar(vetC, doAluno2, hlc(1011, 'caio'))).toEqual([]);
+    await push(vetC, [op('atribuicao', randomUUID(), { usuario_id: vetA, propriedade_id: sitio }, hlc(1012, 'caio'))]);
+    expect((await push(vetA, [op('animal', doVet, { propriedade_id: sitio, identificacao: '13', ativo: true }, hlc(1013))])).rejeitadas).toEqual([]);
+    expect(await apagar(vetC, doVet, hlc(1014, 'caio'))).toEqual([]);
+    await db.query('update usuario set professor = true where id = $1', [vetA]);
+    expect((await apagar(vetA, doProf, hlc(1015)))[0].motivo).toBe('Você só exclui o que cadastrou');
+    await db.query('update usuario set professor = false where id = $1', [vetA]);
+    // A fazenda inteira só quem criou exclui (nem professor exclui a de outra pessoa).
+    await db.query('update usuario set professor = true where id = $1', [vetA]);
+    const delaC = randomUUID();
+    expect((await push(vetB, [op('propriedade', delaC, { nome: 'Sítio B' }, hlc(1016, 'beto'))])).rejeitadas).toEqual([]);
+    await push(vetB, [op('atribuicao', randomUUID(), { usuario_id: vetA, propriedade_id: delaC }, hlc(1017, 'beto'))]);
+    const rp = await push(vetA, [op('propriedade', delaC, { excluido_em: new Date().toISOString() }, hlc(1018), await versao('propriedade', delaC))]);
+    expect(rp.rejeitadas[0].motivo).toBe('Você só exclui o que cadastrou');
+    expect((await push(vetB, [op('propriedade', delaC, { excluido_em: new Date().toISOString() }, hlc(1019, 'beto'), await versao('propriedade', delaC))])).rejeitadas).toEqual([]);
+    await db.query('update usuario set professor = false where id = $1', [vetA]);
+    // Nem o admin muda professor/perfil pelo aparelho.
+    await push(admin, [op('usuario', vetA, { professor: true, perfil: 'admin' }, hlc(1005, 'adm'))]);
+    const u = await db.query('select professor, perfil from usuario where id = $1', [vetA]);
+    expect(u.rows).toEqual([{ professor: false, perfil: 'veterinario' }]);
+    await db.query('update usuario set professor = false where id = $1', [vetC]);
+  });
+
   it('vet não altera usuários nem atribuições', async () => {
     const r = await push(vetA, [op('atribuicao', randomUUID(), { usuario_id: vetA, propriedade_id: randomUUID() }, hlc(800))]);
     expect(r.rejeitadas).toHaveLength(1);
@@ -227,7 +279,7 @@ d('sync no servidor', () => {
     const r1 = await push(vetA, [op('atribuicao', randomUUID(), { usuario_id: vetC, propriedade_id: prop }, hlc(901))]);
     expect(r1.rejeitadas[0].motivo).toBe('Só o dono da propriedade altera quem tem acesso');
     const r2 = await push(vetA, [op('propriedade', prop, { excluido_em: new Date().toISOString() }, hlc(902), await versao('propriedade', prop))]);
-    expect(r2.rejeitadas[0].motivo).toBe('Só o dono pode excluir a propriedade');
+    expect(r2.rejeitadas[0].motivo).toBe('Você só exclui o que cadastrou');
     // O dono dá acesso: o novo membro passa a ver e a cadastrar.
     expect((await push(vetC, [op('atribuicao', randomUUID(), { usuario_id: vetA, propriedade_id: minha, papel: 'dono' }, hlc(903, 'caio'))])).rejeitadas).toEqual([]);
     const papel = await db.query('select papel from atribuicao where propriedade_id = $1 and usuario_id = $2', [minha, vetA]);
@@ -235,16 +287,15 @@ d('sync no servidor', () => {
     const vaca = randomUUID();
     const r3 = await push(vetA, [op('animal', vaca, { propriedade_id: minha, identificacao: 'Mimosa', ativo: true }, hlc(904))]);
     expect(r3.rejeitadas).toEqual([]);
-    // Membro edita o animal, mas só o dono exclui.
-    const r4 = await push(vetA, [op('animal', vaca, { excluido_em: new Date().toISOString() }, hlc(905), await versao('animal', vaca))]);
-    expect(r4.rejeitadas[0].motivo).toBe('Só o dono da propriedade pode excluir animais');
-    const r5 = await push(vetC, [op('animal', vaca, { excluido_em: new Date().toISOString() }, hlc(906, 'caio'), await versao('animal', vaca))]);
-    expect(r5.rejeitadas).toEqual([]);
+    // Cada um só exclui o que cadastrou: o dono (vetC) não exclui o animal do vetA; o vetA exclui.
+    const r4 = await push(vetC, [op('animal', vaca, { excluido_em: new Date().toISOString() }, hlc(905, 'caio'), await versao('animal', vaca))]);
+    expect(r4.rejeitadas[0].motivo).toBe('Você só exclui o que cadastrou');
     const visita = randomUUID();
-    expect((await push(vetA, [op('visita', visita, { propriedade_id: minha, data: '2026-11-28', status: 'em_campo' }, hlc(907))])).rejeitadas).toEqual([]);
+    expect((await push(vetC, [op('visita', visita, { propriedade_id: minha, data: '2026-11-28', status: 'em_campo' }, hlc(907, 'caio'))])).rejeitadas).toEqual([]);
     const r6 = await push(vetA, [op('visita', visita, { excluido_em: new Date().toISOString() }, hlc(908), await versao('visita', visita))]);
-    expect(r6.rejeitadas[0].motivo).toBe('Só o dono da propriedade pode excluir visitas');
-    expect((await push(vetC, [op('visita', visita, { excluido_em: new Date().toISOString() }, hlc(909, 'caio'), await versao('visita', visita))])).rejeitadas).toEqual([]);
+    expect(r6.rejeitadas[0].motivo).toBe('Você só exclui o que cadastrou');
+    expect((await push(vetA, [op('animal', vaca, { excluido_em: new Date().toISOString() }, hlc(909), await versao('animal', vaca))])).rejeitadas).toEqual([]);
+    expect((await push(vetC, [op('visita', visita, { excluido_em: new Date().toISOString() }, hlc(910, 'caio'), await versao('visita', visita))])).rejeitadas).toEqual([]);
   });
 
   it('"Baixar para visita" traz a propriedade inteira, mesmo com cursor antigo', async () => {
