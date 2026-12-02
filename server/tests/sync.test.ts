@@ -219,11 +219,15 @@ d('sync no servidor', () => {
     // Professor dono põe.
     await db.query('update usuario set professor = true where id = $1', [vetC]);
     expect((await push(vetC, [op('atribuicao', randomUUID(), { usuario_id: aluno, propriedade_id: sitio }, hlc(1002, 'caio'))])).rejeitadas).toEqual([]);
-    // Aluno dono da própria fazenda não dá acesso a ninguém.
+    // Aluno não cadastra propriedade.
     const dela = randomUUID();
-    expect((await push(aluno, [op('propriedade', dela, { nome: 'Sítio D' }, hlc(1003, 'duda'))])).rejeitadas).toEqual([]);
-    const r2 = await push(aluno, [op('atribuicao', randomUUID(), { usuario_id: vetA, propriedade_id: dela }, hlc(1004, 'duda'))]);
-    expect(r2.rejeitadas[0].motivo).toBe('Sem permissão para dar acesso a esta pessoa');
+    const r2 = await push(aluno, [op('propriedade', dela, { nome: 'Sítio D' }, hlc(1003, 'duda'))]);
+    expect(r2.rejeitadas[0].motivo).toBe('Aluno não cadastra propriedade');
+    // Aluno na fazenda do professor não dá acesso a ninguém (nem é dono).
+    const r3 = await push(aluno, [op('atribuicao', randomUUID(), { usuario_id: vetA, propriedade_id: sitio }, hlc(1004, 'duda'))]);
+    expect(r3.rejeitadas).toHaveLength(1);
+    // Aluno edita a fazenda em que está.
+    expect((await push(aluno, [op('animal', randomUUID(), { propriedade_id: sitio, identificacao: '10', ativo: true }, hlc(1006, 'duda'))])).rejeitadas).toEqual([]);
     // Nem o admin muda professor/perfil pelo aparelho.
     await push(admin, [op('usuario', vetA, { professor: true, perfil: 'admin' }, hlc(1005, 'adm'))]);
     const u = await db.query('select professor, perfil from usuario where id = $1', [vetA]);

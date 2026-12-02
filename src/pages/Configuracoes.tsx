@@ -125,7 +125,7 @@ export function Configuracoes() {
 
       <EditorRegras editavel={!TEM_SERVIDOR || sessao?.usuario.perfil === 'admin'} />
 
-      {!temExemplo && (
+      {!temExemplo && sessao?.usuario.perfil !== 'aluno' && (
         <section className="cartao">
           <h2>Dados de teste</h2>
           <p className="suave">

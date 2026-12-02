@@ -411,6 +411,10 @@ begin
       end if;
 
       execute format('select to_jsonb(t) from %I t where id = $1', v_tab) into v_atual using v_id;
+      -- Aluno só trabalha nas fazendas em que o professor o colocou: não cadastra propriedade.
+      if v_tab = 'propriedade' and v_atual is null and u.perfil = 'aluno' then
+        raise exception 'Aluno não cadastra propriedade';
+      end if;
       -- Um animal e uma visita pertencem a uma só propriedade: depois de criados, não mudam de propriedade.
       if v_tab in ('animal', 'visita') and v_atual is not null then v_campos := v_campos - 'propriedade_id'; end if;
       v_novo := coalesce(v_atual, jsonb_build_object('id', v_id, 'criado_em', coalesce(v_campos->>'criado_em', now()::text)));
