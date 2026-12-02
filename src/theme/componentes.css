@@ -246,6 +246,11 @@ a.botao-primario {
     border: none;
     padding: 4px 0;
   }
+  .tabela-resp.cartoes th[scope='row'] {
+    display: block;
+    border: none;
+    padding: 4px 0;
+  }
   .tabela-resp.cartoes td::before {
     content: attr(data-rotulo);
     font-weight: 600;
@@ -773,6 +778,12 @@ body::after {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   max-width: 100%;
+  /* Sombra discreta na borda quando há mais colunas para o lado; some ao chegar ao fim. */
+  background:
+    linear-gradient(to right, var(--cor-superficie) 30%, transparent) left center / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--cor-superficie) 30%, transparent) right center / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.18), transparent) left center / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.18), transparent) right center / 10px 100% no-repeat scroll;
 }
 
 /* Subtítulo "Vacas" / "Cabras" quando a lista tem as duas espécies. */
