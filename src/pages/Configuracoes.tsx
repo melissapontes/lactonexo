@@ -1,4 +1,5 @@
 import { confirmar } from '../components/Confirmar';
+import { nomeProprio } from '../lib/nomes';
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { APP, tituloPagina } from '../config/app';
@@ -71,7 +72,7 @@ export function Configuracoes() {
         <section className="cartao" aria-labelledby="t-conta">
           <h2 id="t-conta">Conta</h2>
           <p>
-            {sessao.usuario.nome} · {sessao.usuario.email} · {descricaoPerfil(sessao.usuario)}
+            {nomeProprio(sessao.usuario.nome)} · {sessao.usuario.email} · {descricaoPerfil(sessao.usuario)}
           </p>
           <button
             type="button"

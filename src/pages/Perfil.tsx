@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { nomeProprio } from '../lib/nomes';
 import { tituloPagina } from '../config/app';
 import { FormSenha } from '../components/FormSenha';
 import { useSessao } from '../sync/useSessao';
@@ -21,7 +22,7 @@ export function Perfil() {
       <h1>Perfil</h1>
       {u && (
         <section className="cartao" aria-label="Seus dados" data-testid="perfil-dados">
-          <strong style={{ display: 'block' }}>{u.nome}</strong>
+          <strong style={{ display: 'block' }}>{nomeProprio(u.nome)}</strong>
           <span className="suave" style={{ display: 'block', overflowWrap: 'anywhere' }}>{u.email}</span>
           <span className="suave" style={{ display: 'block' }}>{descricaoPerfil(u)}</span>
         </section>
