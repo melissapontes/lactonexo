@@ -187,6 +187,8 @@ begin
     'antibiograma_amostra','antibiograma_resultado'] loop
     execute format('create index if not exists %I on %I (versao)', t || '_versao', t);
     execute format('create index if not exists %I on %I (propriedade_id, versao)', t || '_prop_versao', t);
+    -- Quem cadastrou o registro (definido pelo servidor): cada um só exclui o que cadastrou; professor exclui tudo que vê.
+    execute format('alter table %I add column if not exists criado_por uuid', t);
   end loop;
 end $$;
 

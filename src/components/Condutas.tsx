@@ -5,6 +5,7 @@ import type { Conduta, Teto, TipoConduta } from '../db/tipos';
 import { tetosDe } from '../modules/mastite/constantes';
 import { registrarConduta, type Sugestao } from '../modules/mastite/regras';
 import { salvar } from '../sync/mutacoes';
+import { usePodeExcluir } from '../sync/usePodeExcluir';
 import { formatarData } from '../lib/datas';
 import { CampoEscolha } from './Campos';
 import { NOME_CONDUTA } from '../modules/mastite/condutas';
@@ -130,6 +131,7 @@ export function CondutasDaVisita({ visitaAnimalId }: { visitaAnimalId: string })
     [visitaAnimalId],
   );
   const [aberto, setAberto] = useState(false);
+  const podeExcluir = usePodeExcluir();
   return (
     <div>
       {condutas?.length ? (
@@ -137,9 +139,11 @@ export function CondutasDaVisita({ visitaAnimalId }: { visitaAnimalId: string })
           {condutas.map((c) => (
             <li key={c.id} className="form-linha" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <span>{descreverConduta(c)}</span>
-              <button type="button" className="botao" onClick={() => void salvar('conduta', { id: c.id, excluido_em: new Date().toISOString() })}>
-                Remover
-              </button>
+              {podeExcluir(c) && (
+                <button type="button" className="botao" onClick={() => void salvar('conduta', { id: c.id, excluido_em: new Date().toISOString() })}>
+                  Remover
+                </button>
+              )}
             </li>
           ))}
         </ul>

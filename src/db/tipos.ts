@@ -8,6 +8,8 @@ export interface Registro {
   /** Versão do servidor (0 = nunca sincronizado). */
   versao: number;
   excluido_em: string | null;
+  /** Quem cadastrou (definido pelo servidor). */
+  criado_por?: string | null;
 }
 
 export type Perfil = 'admin' | 'veterinario' | 'aluno';

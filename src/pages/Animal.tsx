@@ -8,7 +8,7 @@ import { db } from '../db/db';
 import { CampoAuto, CampoEscolha, opcoesCategoria } from '../components/Campos';
 import { itensCatalogo, mudarEspecie } from '../modules/mastite/dados';
 import { excluir, salvar } from '../sync/mutacoes';
-import { useSouDono } from '../sync/useSouDono';
+import { usePodeExcluir } from '../sync/usePodeExcluir';
 import { carregarHistorico, type AnimalHist } from '../modules/mastite/historico';
 import { categoriasDaEspecie, IMPRESSO_CMT, IMPRESSO_TAMIS, NOME_ESPECIE, tetosDe } from '../modules/mastite/constantes';
 import type { Especie, Teto } from '../db/tipos';
@@ -32,7 +32,7 @@ export function Animal() {
   const sugestoes = useSugestoes(a?.propriedade_id, id);
   const abertasN = sugestoes?.filter((s) => s.estado === 'aberta').length ?? 0;
   const navegar = useNavigate();
-  const souDono = useSouDono(a?.propriedade_id);
+  const podeExcluir = usePodeExcluir();
   const racas = useLiveQuery(async () => [...new Set((await db.animal.toArray()).map((x) => x.raca).filter(Boolean) as string[])], []);
 
   useEffect(() => {
@@ -75,7 +75,7 @@ export function Animal() {
         {sugestoes ? <ListaSugestoes sugestoes={sugestoes} /> : <p className="suave">Calculando…</p>}
       </section>
       {hist && <Historico h={hist} tetos={tetosDe(a.especie)} />}
-      {souDono && (
+      {podeExcluir(a) && (
         <button
           type="button"
           className="botao botao-pequeno"

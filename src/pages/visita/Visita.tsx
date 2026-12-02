@@ -9,7 +9,7 @@ import { CampoAuto, CampoEscolha } from '../../components/Campos';
 import { adicionarAnimalNaVisita } from '../../modules/mastite/dados';
 import { gruposPorEspecie, IMPRESSO_CMT } from '../../modules/mastite/constantes';
 import { excluir, salvar } from '../../sync/mutacoes';
-import { useSouDono } from '../../sync/useSouDono';
+import { usePodeExcluir } from '../../sync/usePodeExcluir';
 import { STATUS_VISITA } from '../Propriedade';
 import { CabecalhoVisita } from './CabecalhoVisita';
 import { confirmar } from '../../components/Confirmar';
@@ -37,7 +37,7 @@ export function Visita() {
     );
   }, [v, linhas]);
   const [novo, setNovo] = useState('');
-  const souDono = useSouDono(v?.propriedade_id);
+  const podeExcluir = usePodeExcluir();
 
   if (v === undefined) return <main className="conteudo">Carregando…</main>;
   if (!v) return <NaoEncontrado texto="Esta visita não está neste aparelho." />;
@@ -168,7 +168,7 @@ export function Visita() {
           campo?.focus({ preventScroll: true });
         }}
       />
-      {souDono && (
+      {podeExcluir(v) && (
         <button
           type="button"
           className="botao botao-pequeno"

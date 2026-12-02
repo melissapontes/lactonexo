@@ -190,6 +190,8 @@ begin
     'antibiograma_amostra','antibiograma_resultado'] loop
     execute format('create index if not exists %I on %I (versao)', t || '_versao', t);
     execute format('create index if not exists %I on %I (propriedade_id, versao)', t || '_prop_versao', t);
+    -- Quem cadastrou o registro (definido pelo servidor): cada um só exclui o que cadastrou; professor exclui tudo que vê.
+    execute format('alter table %I add column if not exists criado_por uuid', t);
   end loop;
 end $$;
 
@@ -340,6 +342,24 @@ language sql stable as $$
           or coalesce((select professor from usuario where id = p_quem), false))
 $$;
 
+-- Quem cadastrou o registro: coluna criado_por; para registros antigos, quem mandou a primeira operação
+-- (e, na propriedade, o dono).
+create or replace function sync_criador(p_tabela text, p_id uuid, p_atual jsonb) returns uuid
+language sql stable as $$
+  select coalesce(
+    (p_atual->>'criado_por')::uuid,
+    (select o.usuario_id from sync_operacao o where o.tabela = p_tabela and o.registro_id = p_id order by o.recebida_em limit 1),
+    case when p_tabela = 'propriedade' then
+      (select a.usuario_id from atribuicao a where a.propriedade_id = p_id and a.papel = 'dono' and a.excluido_em is null limit 1) end)
+$$;
+
+create or replace function sync_pode_excluir(p_quem uuid, p_criador uuid) returns boolean
+language sql stable as $$
+  select coalesce(p_criador = p_quem, false)
+      or (exists (select 1 from usuario where id = p_quem and professor and perfil <> 'aluno')
+          and not exists (select 1 from usuario where id = p_criador and professor and perfil <> 'aluno'))
+$$;
+
 /**
  * Recebe um lote de operações do aparelho. Idempotente: op_id já recebido é aceito sem reaplicar.
  * Retorna { aceitas: [op_id], rejeitadas: [{op_id, motivo}], adiadas: [op_id], hlc_servidor }.
@@ -395,7 +415,7 @@ begin
       if v_hlc is null then raise exception 'Operação sem HLC'; end if;
 
       -- Campos que o aparelho nunca define.
-      v_campos := (op->'campos') - 'id' - 'versao' - 'organizacao_id' - 'senha_hash' - 'atualizado_por';
+      v_campos := (op->'campos') - 'id' - 'versao' - 'organizacao_id' - 'senha_hash' - 'atualizado_por' - 'criado_por';
       if v_tab not in ('animal', 'visita', 'atribuicao') then v_campos := v_campos - 'propriedade_id'; end if;
       if v_tab = 'usuario' and not v_admin then raise exception 'Sem permissão para alterar usuários'; end if;
       -- Professor, aluno e troca de senha só mudam pelas funções próprias, nunca pelo aparelho.
@@ -417,7 +437,7 @@ begin
       end if;
       -- Um animal e uma visita pertencem a uma só propriedade: depois de criados, não mudam de propriedade.
       if v_tab in ('animal', 'visita') and v_atual is not null then v_campos := v_campos - 'propriedade_id'; end if;
-      v_novo := coalesce(v_atual, jsonb_build_object('id', v_id, 'criado_em', coalesce(v_campos->>'criado_em', now()::text)));
+      v_novo := coalesce(v_atual, jsonb_build_object('id', v_id, 'criado_em', coalesce(v_campos->>'criado_em', now()::text), 'criado_por', p_usuario));
       v_campos := v_campos - 'criado_em';
       v_aplicados := '{}';
 
@@ -498,13 +518,12 @@ begin
            and not sync_pode_dar_acesso(p_usuario, (v_novo->>'usuario_id')::uuid) then
           raise exception 'Sem permissão para dar acesso a esta pessoa';
         end if;
-        if v_tab = 'propriedade' and v_atual is not null and 'excluido_em' = any(v_aplicados)
-           and v_novo->>'excluido_em' is not null and not sync_eh_dono(p_usuario, v_prop) then
-          raise exception 'Só o dono pode excluir a propriedade';
-        end if;
-        if v_tab in ('animal', 'visita') and v_atual is not null and 'excluido_em' = any(v_aplicados)
-           and v_novo->>'excluido_em' is not null and not sync_eh_dono(p_usuario, v_prop) then
-          raise exception 'Só o dono da propriedade pode excluir %', case v_tab when 'animal' then 'animais' else 'visitas' end;
+        -- Exclusão: cada um só exclui o que cadastrou. Professor também exclui o que outros cadastraram no que ele vê,
+        -- menos o que outro professor cadastrou.
+        if v_tab in ('propriedade', 'animal', 'visita', 'conduta', 'foto', 'antibiograma_resultado')
+           and v_atual is not null and 'excluido_em' = any(v_aplicados) and v_novo->>'excluido_em' is not null
+           and not sync_pode_excluir(p_usuario, sync_criador(v_tab, v_id, v_atual)) then
+          raise exception 'Você só exclui o que cadastrou';
         end if;
 
         if v_tab = 'atribuicao' and v_atual is null then v_novo := v_novo || '{"papel": "membro"}'; end if;
@@ -618,6 +637,17 @@ begin
       insert into atribuicao (id, organizacao_id, usuario_id, propriedade_id, papel, atualizado_por, versao)
       values (gen_random_uuid(), r.organizacao_id, v_dono, r.id, 'dono', 'sistema', nextval('sync_seq'));
     end if;
+  end loop;
+end $$;
+
+-- Registros de antes da coluna criado_por: preenche com quem mandou a primeira operação (propriedade: o dono).
+do $$
+declare t text;
+begin
+  foreach t in array array['propriedade', 'animal', 'visita', 'conduta', 'foto', 'antibiograma_resultado'] loop
+    execute format(
+      'update %1$I r set criado_por = sync_criador(%1$L, r.id, ''{}''::jsonb), versao = nextval(''sync_seq'') '
+      'where r.criado_por is null and sync_criador(%1$L, r.id, ''{}''::jsonb) is not null', t);
   end loop;
 end $$;
 

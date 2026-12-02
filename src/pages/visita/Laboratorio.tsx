@@ -8,12 +8,14 @@ import { Escolha } from '../../components/Campos';
 import { TEXTO_SEM_CRESCIMENTO } from '../../modules/mastite/constantes';
 import { antibiogramasDaVisita, definirCultura, itensCatalogo, rotuloAmostras, rotuloComposto } from '../../modules/mastite/dados';
 import { excluir, salvar } from '../../sync/mutacoes';
+import { usePodeExcluir } from '../../sync/usePodeExcluir';
 import { CabecalhoVisita } from './CabecalhoVisita';
 
 const SIR: ResultadoAntibiograma[] = ['Sensível', 'Intermediário', 'Resistente'];
 
 /** Resultados do laboratório: cultura por tubo e antibiogramas (inclusive pool), preenchidos depois da visita. */
 export function Laboratorio() {
+  const podeExcluir = usePodeExcluir();
   const { id = '' } = useParams();
   const micros = useLiveQuery(() => itensCatalogo('microrganismo'), []);
   const antibioticos = useLiveQuery(() => itensCatalogo('antibiotico'), []);
@@ -131,9 +133,11 @@ export function Laboratorio() {
                       aoEscolher={(resultado) => void salvar('antibiograma_resultado', { id: r.id, resultado })}
                       classe="escolha-sir"
                     />
-                    <button type="button" className="remover-item" aria-label={`Remover ${r.antibiotico}`} title="Remover" onClick={() => void excluir('antibiograma_resultado', r.id)}>
-                      <span aria-hidden="true">✕</span>
-                    </button>
+                    {podeExcluir(r) && (
+                      <button type="button" className="remover-item" aria-label={`Remover ${r.antibiotico}`} title="Remover" onClick={() => void excluir('antibiograma_resultado', r.id)}>
+                        <span aria-hidden="true">✕</span>
+                      </button>
+                    )}
                   </span>
                 </li>
               ))}
