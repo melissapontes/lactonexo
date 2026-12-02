@@ -34,3 +34,43 @@ test('laudo em PDF e planilhas são gerados no aparelho, mesmo sem internet', as
   expect(texto).toContain('6;Maravilha 262;Vaca;7;Composto;-;-;Sem crescimento');
   await context.close();
 });
+
+test('enviar por WhatsApp ou e-mail: no iPhone abre o compartilhamento com o PDF; sem ele, salva o PDF e abre o WhatsApp', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto('/configuracoes');
+  await page.getByRole('button', { name: 'Carregar laudo de exemplo' }).click();
+  await expect(page.getByTestId('totais')).toBeVisible();
+
+  // Sem folha de compartilhamento (computador): baixa o PDF e abre o WhatsApp numa aba.
+  await context.route('https://wa.me/**', (r) => r.fulfill({ body: 'ok' }));
+  await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: () => false, configurable: true }));
+  const [pdf, aba] = await Promise.all([
+    page.waitForEvent('download'),
+    context.waitForEvent('page'),
+    page.getByRole('button', { name: 'Enviar por WhatsApp' }).click(),
+  ]);
+  expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
+  await aba.waitForLoadState();
+  expect(aba.url()).toContain('wa.me');
+  await aba.close();
+  await expect(page.getByTestId('aviso-baixado')).toContainText('Anexe o arquivo na conversa do WhatsApp');
+
+  // Com folha de compartilhamento (iPhone): o PDF vai anexado e a visita fica como "Laudo enviado".
+  await page.evaluate(() => {
+    const w = window as unknown as { compartilhado?: { arquivos: string[]; titulo?: string } };
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (d: ShareData) => {
+        w.compartilhado = { arquivos: (d.files ?? []).map((f) => `${f.name}|${f.type}`), titulo: d.title };
+      },
+    });
+  });
+  await page.getByRole('button', { name: 'Enviar por e-mail' }).click();
+  await expect(page.getByText('marcada como "Laudo enviado"')).toBeVisible();
+  const enviado = await page.evaluate(() => (window as unknown as { compartilhado: { arquivos: string[]; titulo: string } }).compartilhado);
+  expect(enviado.arquivos[0]).toMatch(/\.pdf\|application\/pdf$/);
+  expect(enviado.titulo).toMatch(/^Laudo /);
+  await context.close();
+});
