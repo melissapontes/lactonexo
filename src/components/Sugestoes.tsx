@@ -83,7 +83,7 @@ export function ListaSugestoes({ sugestoes, mostrarAnimal = false }: { sugestoes
           {verRespondidas ? 'Ocultar respondidas' : `Ver respondidas (${respondidas.length})`}
         </button>
       )}
-      <p className="suave" style={{ fontSize: '0.85rem', margin: 0 }}>As sugestões vêm das regras em Configurações. A decisão é sempre do veterinário.</p>
+      <p className="suave" style={{ fontSize: 'var(--fs-detalhe)', margin: 0 }}>As sugestões vêm das regras em Configurações. A decisão é sempre do veterinário.</p>
     </>
   );
 }

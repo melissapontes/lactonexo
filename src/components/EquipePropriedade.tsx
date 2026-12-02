@@ -54,7 +54,7 @@ export function EquipePropriedade({ propriedadeId }: { propriedadeId: string }) 
 
   return (
     <section className="cartao" aria-labelledby="t-equipe" data-testid="equipe">
-      <h2 id="t-equipe" style={{ margin: 0, fontSize: '1rem' }}>Quem tem acesso</h2>
+      <h2 id="t-equipe" style={{ margin: 0 }}>Quem tem acesso</h2>
       {!online && !equipe && <p className="suave">Conecte-se à internet para ver e alterar quem tem acesso.</p>}
       {equipe && (
         <ul className="lista-simples" aria-label="Pessoas com acesso">
@@ -127,7 +127,7 @@ export function EquipePropriedade({ propriedadeId }: { propriedadeId: string }) 
             }
           }}
         >
-          <h3 id="t-aluno" style={{ margin: '8px 0 0', fontSize: '1rem' }}>Adicionar aluno</h3>
+          <h3 id="t-aluno" style={{ margin: '8px 0 0' }}>Adicionar aluno</h3>
           <label className="campo">
             Nome do aluno
             <input name="nome" autoComplete="off" />

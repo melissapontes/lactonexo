@@ -49,7 +49,7 @@
   color: var(--cor-foco);
 }
 .onb-nota {
-  font-size: 0.9rem;
+  font-size: var(--fs-detalhe);
   margin: 0;
 }
 .onb-continuar {

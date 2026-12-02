@@ -16,7 +16,7 @@ export function PrimeiraSenha() {
         <h1>{APP.nome}</h1>
       </div>
       <section className="cartao" aria-labelledby="t-primeira">
-        <h2 id="t-primeira" style={{ margin: 0, fontSize: '1.1rem' }}>Crie sua senha</h2>
+        <h2 id="t-primeira" style={{ margin: 0 }}>Crie sua senha</h2>
         <p className="suave" style={{ margin: '4px 0 8px' }}>Troque a senha temporária que você recebeu por uma só sua.</p>
         <FormSenha pedirAtual={false} />
       </section>

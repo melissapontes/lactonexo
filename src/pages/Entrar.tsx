@@ -47,7 +47,7 @@ export function Entrar() {
           <input name="senha" type="password" autoComplete="current-password" required />
         </label>
         {erro && <p className="mensagem-erro" role="alert">{erro}</p>}
-        {!online && <p className="suave" style={{ margin: 0, fontSize: '0.9rem' }}>Sem internet. O primeiro acesso precisa de sinal; depois o app funciona sem internet.</p>}
+        {!online && <p className="suave" style={{ margin: 0, fontSize: 'var(--fs-detalhe)' }}>Sem internet. O primeiro acesso precisa de sinal; depois o app funciona sem internet.</p>}
         <button type="submit" className="botao botao-primario" disabled={enviando || !online}>
           {enviando ? 'Entrando…' : 'Entrar'}
         </button>

@@ -57,7 +57,7 @@
 }
 .menu-rodape {
   padding: 6px 12px 2px;
-  font-size: 0.75rem;
+  font-size: var(--fs-mini);
   color: var(--cor-texto-suave);
   border-top: 1px solid var(--cor-borda);
   margin-top: 4px;

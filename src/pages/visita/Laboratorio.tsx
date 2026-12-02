@@ -157,7 +157,7 @@ export function Laboratorio() {
                 ))}
               </select>
             </label>
-            <p className="suave" style={{ fontSize: '0.85rem' }}>S = Sensível · I = Intermediário · R = Resistente</p>
+            <p className="suave" style={{ fontSize: 'var(--fs-detalhe)' }}>S = Sensível · I = Intermediário · R = Resistente</p>
           </article>
         ))}
 

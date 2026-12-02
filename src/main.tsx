@@ -5,6 +5,7 @@ import { LimiteErro } from './components/ErroTela';
 import { ouvirErrosGlobais } from './lib/relatoErros';
 import './theme/tema.css';
 import './theme/componentes.css';
+import './theme/fontes.css';
 
 ouvirErrosGlobais();
 
