@@ -44,12 +44,12 @@
   gap: 8px;
 }
 .painel-teto h3 {
-  font-size: 1.1rem;
+  font-size: var(--fs-item);
 }
 .rotulo-grupo {
   margin: 8px 0 0;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--fs-detalhe);
   color: var(--cor-texto-suave);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -68,7 +68,7 @@
 
 /* Exame em etapas: barrinha de progresso tocável, uma etapa por tela, rodapé Voltar/Próximo. */
 .exame-animal {
-  font-size: 1.5rem;
+  font-size: var(--fs-titulo);
   margin: 0;
 }
 .etapas {
@@ -105,7 +105,7 @@
   height: 8px;
 }
 .etapa-rotulo {
-  font-size: 0.8rem;
+  font-size: var(--fs-mini);
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -115,7 +115,7 @@
 /* Tela bem estreita ou letra grande: o nome da etapa inteiro ("Conduta"), sem reticências. */
 @media (max-width: 340px) {
   .etapa-rotulo {
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     letter-spacing: -0.01em;
   }
 }
@@ -123,7 +123,7 @@
   color: var(--cor-marca);
 }
 .etapa-titulo {
-  font-size: 1.3rem;
+  font-size: var(--fs-secao);
   margin: 0;
 }
 .exame-passo {
@@ -189,8 +189,8 @@
 }
 .linha-teto-nome {
   margin: 0;
-  font-weight: 800;
-  font-size: 1.15rem;
+  font-weight: 600;
+  font-size: var(--fs-item);
 }
 .escolha.escolha-cmt-linha {
   grid-template-columns: repeat(6, minmax(0, 1fr));

@@ -1,0 +1,22 @@
+/*
+ * Fonte do app: Atkinson Hyperlegible Next (escolha da Melissa, 2026-12-02), embutida no app
+ * (funciona sem internet: o service worker guarda os .woff2). Licença em public/fontes/.
+ * size-adjust iguala a altura das letras minúsculas à da Roboto, para que a escala de tamanhos
+ * (--fs-* em tema.css) dê o tamanho visual planejado.
+ */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('/fontes/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 106%;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('/fontes/atkinson-hyperlegible-next-latin-wght-italic.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  font-style: italic;
+  font-display: swap;
+  size-adjust: 106%;
+}

@@ -88,7 +88,7 @@
 }
 .carrossel-cartao figcaption {
   font-weight: 600;
-  font-size: 1.05rem;
+  font-size: var(--fs-item);
   margin-bottom: 6px;
 }
 .carrossel-pontos {
@@ -130,7 +130,7 @@
   margin: 4px 0 8px;
   padding: 0;
   list-style: none;
-  font-size: 0.9rem;
+  font-size: var(--fs-detalhe);
   color: var(--cor-texto);
 }
 .legenda li {
@@ -231,7 +231,7 @@
 }
 .modal-grafico-topo h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--fs-secao);
 }
 .modal-fechar {
   width: 44px;

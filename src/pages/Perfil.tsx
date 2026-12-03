@@ -28,7 +28,7 @@ export function Perfil() {
         </section>
       )}
       <section className="cartao" aria-labelledby="t-senha">
-        <h2 id="t-senha" style={{ margin: '0 0 8px', fontSize: '1rem' }}>Trocar senha</h2>
+        <h2 id="t-senha" style={{ margin: '0 0 8px' }}>Trocar senha</h2>
         <FormSenha pedirAtual />
       </section>
     </main>

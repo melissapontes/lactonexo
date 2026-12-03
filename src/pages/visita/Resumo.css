@@ -29,7 +29,7 @@
   margin-top: 12px;
 }
 .laudo-animal h3 {
-  font-size: 1.1rem;
+  font-size: var(--fs-item);
   margin-bottom: 8px;
 }
 .tabela-laudo {
@@ -44,7 +44,7 @@
   text-align: center;
 }
 .tabela-laudo th {
-  font-size: 0.8rem;
+  font-size: var(--fs-mini);
   color: var(--cor-texto-suave);
 }
 .tabela-laudo td.resultado {
@@ -53,11 +53,11 @@
   font-weight: 600;
 }
 .nota {
-  font-size: 0.9rem;
+  font-size: var(--fs-detalhe);
   color: var(--cor-texto-suave);
 }
 .titulo-tabela {
-  font-size: 1rem;
+  font-size: var(--fs-item);
   font-weight: 600;
   margin-bottom: 8px;
 }

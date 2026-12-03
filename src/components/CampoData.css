@@ -43,7 +43,7 @@
   border-bottom: 1px solid var(--cor-borda);
 }
 .cal-rotulo {
-  font-size: 0.85rem;
+  font-size: var(--fs-mini);
   font-weight: 600;
   color: var(--cor-texto-suave);
 }
@@ -68,7 +68,7 @@
   background: none;
   color: var(--cor-marca);
   font: inherit;
-  font-size: 1.05rem;
+  font-size: var(--fs-item);
   font-weight: 700;
   cursor: pointer;
 }
@@ -106,7 +106,7 @@
   justify-items: center;
 }
 .cal-semana {
-  font-size: 0.8rem;
+  font-size: var(--fs-mini);
   font-weight: 700;
   color: var(--cor-texto-suave);
   padding: 4px 0;

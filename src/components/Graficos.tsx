@@ -350,7 +350,7 @@ export function GraficoPrevalencia({ datas, series }: { datas: string[]; series:
           />
         ))}
       </svg>
-      <p className="suave" style={{ margin: 0, fontSize: '0.85rem', minHeight: '1.3em' }} aria-live="polite">
+      <p className="suave" style={{ margin: 0, fontSize: 'var(--fs-detalhe)', minHeight: '1.3em' }} aria-live="polite">
         {ativo != null
           ? `${formatarData(datas[ativo])}: ${series.map((s) => `${s.nome} ${formatarPct(Math.round(s.valores[ativo] * 10) / 10)}`).join(' · ')}`
           : 'Toque em uma visita para ver os valores.'}

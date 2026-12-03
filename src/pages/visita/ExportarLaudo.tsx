@@ -165,7 +165,7 @@ export function ExportarLaudo({ laudo }: { laudo: Laudo }) {
         </div>
       )}
       {erro && <p className="mensagem-erro" role="alert">{erro}</p>}
-      <p className="suave" style={{ fontSize: '0.85rem', marginBottom: 0 }}>
+      <p className="suave" style={{ fontSize: 'var(--fs-detalhe)', marginBottom: 0 }}>
         Excel traz o laudo, as Tabelas 1 a 3 e os antibiogramas em abas. CSV traz a tabela por animal e teto.
       </p>
     </section>

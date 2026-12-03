@@ -23,7 +23,14 @@
   --cor-foco: #0b57d0;
   --raio: 12px;
   --toque: 48px; /* área mínima de toque (≥ 44px no iOS) */
-  --fonte: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Hierarquia do texto (tamanhos em rem; 1rem = 16px). Nada de texto abaixo de --fs-mini. */
+  --fs-titulo: 1.75rem; /* 28px: título da tela (nome do animal, da propriedade, da visita) */
+  --fs-secao: 1.375rem; /* 22px: título de seção (Visitas, Dados da visita, Tamis (caneca)) */
+  --fs-item: 1.125rem; /* 18px: nome de item, rótulo de campo, teto */
+  --fs-texto: 1.0625rem; /* 17px: texto principal */
+  --fs-detalhe: 0.9375rem; /* 15px: detalhe secundário (município, situação, notas) */
+  --fs-mini: 0.875rem; /* 14px: selos, contadores, cabeçalho de tabela */
+  --fonte: 'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   color-scheme: light;
 }
 
@@ -107,7 +114,7 @@ body {
   background: var(--cor-fundo);
   color: var(--cor-texto);
   font-family: var(--fonte);
-  font-size: 17px;
+  font-size: var(--fs-texto);
   line-height: 1.45;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
@@ -219,10 +226,15 @@ h3 {
   margin: 0;
 }
 h1 {
-  font-size: 1.5rem;
+  font-size: var(--fs-titulo);
+  letter-spacing: -0.01em;
 }
 h2 {
-  font-size: 1.2rem;
+  font-size: var(--fs-secao);
+}
+h3 {
+  font-size: var(--fs-item);
+  font-weight: 600;
 }
 
 .visualmente-oculto {

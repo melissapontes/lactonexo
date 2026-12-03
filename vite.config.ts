@@ -38,7 +38,7 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         globIgnores: ['splash/**'],
       },
       includeAssets: ['logo.svg', 'favicon.svg', 'apple-touch-icon.png', 'favicon-32.png'],

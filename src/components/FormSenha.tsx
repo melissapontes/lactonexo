@@ -62,7 +62,7 @@ export function FormSenha({ pedirAtual, textoBotao = 'Salvar senha', aoTrocar }:
           {msg}
         </p>
       )}
-      {!online && <p className="suave" style={{ margin: 0, fontSize: '0.9rem' }}>Sem internet. Trocar a senha precisa de sinal.</p>}
+      {!online && <p className="suave" style={{ margin: 0, fontSize: 'var(--fs-detalhe)' }}>Sem internet. Trocar a senha precisa de sinal.</p>}
       <button type="submit" className="botao botao-primario" disabled={enviando || !online}>
         {enviando ? 'Salvando…' : textoBotao}
       </button>
